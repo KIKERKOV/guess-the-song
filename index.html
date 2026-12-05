@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob: data:; media-src blob: data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Guess the Song</title>
+<style>
+:root{--bg:#120d1f;--bg2:#1d1533;--card:#241a40;--line:#3a2d63;--text:#f4efff;--muted:#a99cc9;--accent:#ffcc33;--accent2:#ff4f8b;--ok:#3ddc97;--bad:#ff5c5c;--r:18px}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:radial-gradient(1200px 600px at 50% -10%,#3b1f6b 0,var(--bg) 60%) fixed,var(--bg);color:var(--text);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh;padding:24px 16px 48px}
+main{max-width:520px;margin:0 auto}
+h1{font-size:30px;line-height:1.1;margin:8px 0 4px;letter-spacing:-.02em}
+h1 span{color:var(--accent)}
+h2{font-size:20px;margin:0 0 12px}
+p{margin:0 0 12px}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px;margin:16px 0}
+label{display:block;font-weight:600;margin:14px 0 6px}
+input[type=text],input[type=number]{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);color:var(--text);font:inherit}
+input[type=range]{width:100%}
+button,.btn{appearance:none;border:0;border-radius:999px;padding:13px 20px;font:600 16px/1 inherit;font-family:inherit;cursor:pointer;background:var(--accent);color:#1b1230;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+button.pink{background:var(--accent2);color:#fff}
+button:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row>*{flex:1 1 auto}
+.tabs{display:flex;gap:8px;margin:6px 0 10px}
+.tabs button{flex:1;background:var(--bg2);color:var(--muted);border:1px solid var(--line)}
+.tabs button.on{background:var(--accent);color:#1b1230;border-color:var(--accent)}
+.hidden{display:none!important}
+.linkbox{word-break:break-all;font:12px/1.4 ui-monospace,monospace;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px;max-height:90px;overflow:auto;color:var(--muted)}
+.big{font-size:22px;font-weight:700}
+.center{text-align:center}
+.ring{position:relative;width:200px;height:200px;margin:10px auto}
+.ring svg{transform:rotate(-90deg)}
+.ring .num{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:64px;font-weight:800}
+.ring.urgent .num{color:var(--bad)}
+.pulse{width:140px;height:140px;border-radius:50%;margin:24px auto;background:radial-gradient(circle,var(--accent2),#7a2bff);animation:pulse .6s ease-in-out infinite alternate;display:flex;align-items:center;justify-content:center;font-size:48px}
+@keyframes pulse{from{transform:scale(.9);box-shadow:0 0 0 0 #ff4f8b66}to{transform:scale(1.05);box-shadow:0 0 0 24px #ff4f8b00}}
+.answers{display:grid;gap:10px}
+.rec{background:var(--bad);color:#fff}
+.rec.live{animation:blink .8s infinite}
+@keyframes blink{50%{opacity:.6}}
+.badge{display:inline-block;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:700}
+.badge.ok{background:#3ddc9722;color:var(--ok)}
+.badge.bad{background:#ff5c5c22;color:var(--bad)}
+.badge.n{background:#ffffff14;color:var(--muted)}
+img.answer{max-width:100%;border-radius:12px;display:block;margin:8px 0}
+audio{width:100%;margin:8px 0}
+.lock{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--muted);margin-top:18px}
+footer{max-width:520px;margin:24px auto 0;color:var(--muted);font-size:12px;text-align:center}
+.err{color:var(--bad);font-size:14px;margin-top:8px}
+</style>
+</head>
+<body>
+<main id="app">
+  <h1>🎵 Guess the <span>Song</span></h1>
+  <p class="muted">Send a friend a clip. They get 10 seconds to answer by typing, voice or photo.</p>
+
+  <!-- CREATE -->
+  <section id="v-create" class="hidden">
+    <div class="card">
+      <h2>1 · Pick a clip</h2>
+      <div class="tabs">
+        <button id="tab-file" class="on" type="button">Upload a song</button>
+        <button id="tab-mic" type="button">Hum / record it</button>
+      </div>
+      <div id="src-file">
+        <input id="file" type="file" accept="audio/*">
+        <div id="trim" class="hidden">
+          <audio id="preview" controls></audio>
+          <label>Start at <span id="startLbl">0.0</span> s</label>
+          <input id="start" type="range" min="0" max="0" step="0.1" value="0">
+          <label>Clip length <span id="lenLbl">4</span> s</label>
+          <input id="len" type="range" min="2" max="6" step="1" value="4">
+          <button id="playSlice" class="ghost" type="button">▶ Preview this slice</button>
+        </div>
+      </div>
+      <div id="src-mic" class="hidden">
+        <p class="muted small">Hum, whistle or play the tune into your mic. Up to 6 seconds.</p>
+        <button id="recClip" class="rec" type="button">● Record</button>
+        <audio id="micPreview" controls class="hidden"></audio>
+      </div>
+    </div>
+    <div class="card">
+      <h2>2 · The answer</h2>
+      <label for="answer">Correct answer(s)</label>
+      <input id="answer" type="text" placeholder="e.g. Bohemian Rhapsody / Queen">
+      <p class="muted small">Separate alternatives with “/”. Typed answers that match are checked automatically. The answer stays on this device only.</p>
+      <label for="hint">Hint for your friend (optional)</label>
+      <input id="hint" type="text" placeholder="e.g. 70s rock, name the song">
+      <label for="from">Your name (optional)</label>
+      <input id="from" type="text" placeholder="Ivan">
+    </div>
+    <button id="make" style="width:100%">Create challenge link</button>
+    <div id="makeErr" class="err"></div>
+    <div id="made" class="card hidden">
+      <h2>Your challenge is ready 🎉</h2>
+      <p>Send this link to a friend:</p>
+      <div id="cLink" class="linkbox"></div>
+      <div class="row" style="margin-top:12px">
+        <button id="cShare" type="button">Share…</button>
+        <button id="cCopy" class="ghost" type="button">Copy link</button>
+      </div>
+      <p class="muted small" style="margin-top:12px">When they answer, they’ll get a reply link to send back to you. Open it in <b>this browser on this device</b>: the key that unlocks their answer lives only here.</p>
+    </div>
+  </section>
+
+  <!-- PLAY -->
+  <section id="v-play" class="hidden">
+    <div id="p-intro" class="card center">
+      <p class="big" id="pFrom">You’ve been challenged!</p>
+      <p id="pHint" class="muted"></p>
+      <p>A short clip will play once. When it ends you have <b>10 seconds</b> to type the answer, say it, or snap a photo of it.</p>
+      <label for="pName" style="text-align:left">Your name</label>
+      <input id="pName" type="text" placeholder="So they know who answered">
+      <p class="muted small" style="margin-top:10px">We’ll ask for your microphone first so the clock isn’t wasted. You can say no and type instead.</p>
+      <button id="ready" style="width:100%;margin-top:6px">I’m ready</button>
+      <div id="pErr" class="err"></div>
+    </div>
+    <div id="p-count" class="card center hidden"><div class="ring"><div class="num" id="countNum">3</div></div><p class="muted">Get ready…</p></div>
+    <div id="p-listen" class="card center hidden"><div class="pulse">🎧</div><p class="big">Listen…</p></div>
+    <div id="p-answer" class="card hidden">
+      <div class="ring" id="ring">
+        <svg width="200" height="200"><circle cx="100" cy="100" r="88" stroke="#3a2d63" stroke-width="14" fill="none"/><circle id="arc" cx="100" cy="100" r="88" stroke="#ffcc33" stroke-width="14" fill="none" stroke-linecap="round" stroke-dasharray="553" stroke-dashoffset="0"/></svg>
+        <div class="num" id="timeNum">10</div>
+      </div>
+      <div class="answers">
+        <div class="row"><input id="aText" type="text" placeholder="Type the song or artist" autocomplete="off" enterkeyhint="send"><button id="aSend" type="button" style="flex:0 0 auto">Send</button></div>
+        <div class="row">
+          <button id="aVoice" class="rec" type="button">🎤 Say it</button>
+          <button id="aPhoto" class="pink" type="button">📷 Photo</button>
+        </div>
+        <input id="aPhotoIn" type="file" accept="image/*" capture="environment" class="hidden">
+      </div>
+    </div>
+    <div id="p-done" class="card center hidden">
+      <p class="big" id="dTitle">Answer locked in!</p>
+      <p id="dSub" class="muted"></p>
+      <p>Send this reply link back to <span id="dTo">them</span>. Only they can open it.</p>
+      <div id="rLink" class="linkbox"></div>
+      <div class="row" style="margin-top:12px">
+        <button id="rShare" type="button">Send it back…</button>
+        <button id="rCopy" class="ghost" type="button">Copy link</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- REPLY -->
+  <section id="v-reply" class="hidden">
+    <div class="card">
+      <h2 id="rTitle">A reply came in</h2>
+      <div id="rBody"></div>
+      <div id="rErr" class="err"></div>
+    </div>
+    <div class="row"><button id="newC" class="ghost" type="button">Make a new challenge</button></div>
+  </section>
+
+  <div class="lock">🔒 <span>No accounts, no server, no tracking. The clip and answers travel only inside the links you share; answers are end-to-end encrypted so only the challenge’s creator can open them.</span></div>
+</main>
+<footer>Guess the Song · prototype</footer>
+
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const show = (id, on = true) => $(id).classList.toggle('hidden', !on);
+const enc = new TextEncoder(), dec = new TextDecoder();
+const ANSWER_SECONDS = 10, CLIP_MAX = 6;
+
+// ---------- bytes helpers ----------
+const b64u = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); };
+const unb64u = s => { s = s.replace(/-/g,'+').replace(/_/g,'/'); while (s.length % 4) s += '='; const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
+const concat = (...a) => { const n = a.reduce((t, x) => t + x.length, 0), o = new Uint8Array(n); let p = 0; for (const x of a) { o.set(x, p); p += x.length; } return o; };
+const pack = (meta, bin = new Uint8Array(0)) => { const m = enc.encode(JSON.stringify(meta)), h = new Uint8Array(4); new DataView(h.buffer).setUint32(0, m.length); return concat(h, m, bin); };
+const unpack = u8 => { const n = new DataView(u8.buffer, u8.byteOffset).getUint32(0); return { meta: JSON.parse(dec.decode(u8.subarray(4, 4 + n))), bin: u8.slice(4 + n) }; };
+const stream = (u8, t) => new Response(new Blob([u8]).stream().pipeThrough(t)).arrayBuffer().then(b => new Uint8Array(b));
+const deflate = u8 => stream(u8, new CompressionStream('deflate-raw'));
+const inflate = u8 => stream(u8, new DecompressionStream('deflate-raw'));
+const blobU8 = async b => new Uint8Array(await b.arrayBuffer());
+const randId = () => b64u(crypto.getRandomValues(new Uint8Array(9)));
+
+// ---------- answer matching ----------
+const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/&/g,' and ').replace(/[^\p{L}\p{N}]+/gu,' ').replace(/\b(the|a)\b/g,' ').replace(/\s+/g,' ').trim();
+const hashAns = async (salt, s) => b64u(new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(salt + '|' + norm(s))))).slice(0, 12);
+
+// ---------- local key store (creator's device only) ----------
+const store = {
+  put(id, v) { try { localStorage.setItem('gts:' + id, JSON.stringify(v)); return true; } catch { return false; } },
+  get(id) { try { return JSON.parse(localStorage.getItem('gts:' + id)); } catch { return null; } },
+  del(id) { try { localStorage.removeItem('gts:' + id); } catch {} }
+};
+
+// ---------- audio recording ----------
+const pickMime = () => ['audio/webm;codecs=opus','audio/ogg;codecs=opus','audio/mp4','audio/webm'].find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || '';
+function recorder(stream, bps) {
+  const mimeType = pickMime(), chunks = [];
+  const r = new MediaRecorder(stream, mimeType ? { mimeType, audioBitsPerSecond: bps } : { audioBitsPerSecond: bps });
+  r.ondataavailable = e => e.data.size && chunks.push(e.data);
+  const done = new Promise(res => r.onstop = () => res(new Blob(chunks, { type: (r.mimeType || mimeType || 'audio/webm').split(';')[0] })));
+  return { r, done, start: () => r.start(), stop: () => r.state !== 'inactive' && r.stop() };
+}
+// Re-encode a slice of an AudioBuffer to a small, low-bitrate clip.
+async function encodeSlice(buf, start, len) {
+  const sr = 24000, off = new OfflineAudioContext(1, Math.ceil(len * sr), sr);
+  const src = off.createBufferSource(), g = off.createGain();
+  src.buffer = buf; src.connect(g); g.connect(off.destination);
+  g.gain.setValueAtTime(0, 0); g.gain.linearRampToValueAtTime(1, 0.08);
+  g.gain.setValueAtTime(1, Math.max(0.1, len - 0.15)); g.gain.linearRampToValueAtTime(0, len);
+  src.start(0, start, len);
+  const rendered = await off.startRendering();
+  const ctx = new AudioContext(); await ctx.resume();
+  const s = ctx.createBufferSource(), dest = ctx.createMediaStreamDestination();
+  s.buffer = rendered; s.connect(dest);
+  const rec = recorder(dest.stream, 16000);
+  rec.start(); s.start();
+  await new Promise(r => s.onended = r);
+  await new Promise(r => setTimeout(r, 200));
+  rec.stop(); const blob = await rec.done; ctx.close();
+  return blob;
+}
+
+// ---------- images ----------
+async function shrinkImage(file, max = 420, q = 0.5) {
+  const bmp = await createImageBitmap(file);
+  const k = Math.min(1, max / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  return new Promise(r => c.toBlob(r, 'image/jpeg', q));
+}
+
+// ---------- sharing ----------
+const baseURL = () => location.origin + location.pathname;
+async function share(url, text) {
+  if (navigator.share) { try { await navigator.share({ title: 'Guess the Song', text, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  copy(url);
+}
+async function copy(url, btn) {
+  try { await navigator.clipboard.writeText(url); } catch { const t = document.createElement('textarea'); t.value = url; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); }
+  if (btn) { const o = btn.textContent; btn.textContent = 'Copied ✓'; setTimeout(() => btn.textContent = o, 1500); }
+}
+
+// =================== CREATE ===================
+let clipBlob = null, srcBuf = null;
+function initCreate() {
+  show('v-create');
+  $('tab-file').onclick = () => { $('tab-file').classList.add('on'); $('tab-mic').classList.remove('on'); show('src-file'); show('src-mic', false); };
+  $('tab-mic').onclick = () => { $('tab-mic').classList.add('on'); $('tab-file').classList.remove('on'); show('src-mic'); show('src-file', false); };
+  const upd = () => { $('startLbl').textContent = (+$('start').value).toFixed(1); $('lenLbl').textContent = $('len').value; };
+  $('start').oninput = $('len').oninput = upd;
+  $('file').onchange = async () => {
+    const f = $('file').files[0]; if (!f) return;
+    $('makeErr').textContent = '';
+    try {
+      const ctx = new AudioContext(); srcBuf = await ctx.decodeAudioData(await f.arrayBuffer()); ctx.close();
+      $('preview').src = URL.createObjectURL(f);
+      $('start').max = Math.max(0, srcBuf.duration - 2).toFixed(1);
+      $('start').value = Math.min(30, Math.max(0, srcBuf.duration / 3)).toFixed(1);
+      upd(); show('trim');
+    } catch { $('makeErr').textContent = 'Could not read that audio file. Try an MP3 or M4A.'; }
+  };
+  $('playSlice').onclick = () => {
+    const a = $('preview'), st = +$('start').value, len = +$('len').value;
+    a.currentTime = st; a.play();
+    clearTimeout(a._t); a._t = setTimeout(() => a.pause(), len * 1000);
+  };
+  let micRec = null;
+  $('recClip').onclick = async () => {
+    const b = $('recClip');
+    if (micRec) { micRec.stop(); return; }
+    try {
+      const s = await navigator.mediaDevices.getUserMedia({ audio: true });
+      micRec = recorder(s, 16000); micRec.start();
+      b.textContent = '■ Stop'; b.classList.add('live');
+      const t = setTimeout(() => micRec && micRec.stop(), CLIP_MAX * 1000);
+      clipBlob = await micRec.done; clearTimeout(t);
+      s.getTracks().forEach(x => x.stop()); micRec = null;
+      b.textContent = '● Record again'; b.classList.remove('live');
+      $('micPreview').src = URL.createObjectURL(clipBlob); show('micPreview');
+    } catch { $('makeErr').textContent = 'Microphone not available. Upload a song instead.'; micRec = null; }
+  };
+  $('make').onclick = makeChallenge;
+}
+
+async function makeChallenge() {
+  const err = $('makeErr'); err.textContent = '';
+  const answers = $('answer').value.split('/').map(s => s.trim()).filter(Boolean);
+  if (!answers.length) { err.textContent = 'Add the correct answer first.'; return; }
+  const usingFile = $('tab-file').classList.contains('on');
+  if (usingFile && !srcBuf) { err.textContent = 'Pick a song file first.'; return; }
+  if (!usingFile && !clipBlob) { err.textContent = 'Record a clip first.'; return; }
+  const btn = $('make'); btn.disabled = true; btn.textContent = 'Preparing clip…';
+  try {
+    const clip = usingFile ? await encodeSlice(srcBuf, +$('start').value, Math.min(+$('len').value, srcBuf.duration - +$('start').value)) : clipBlob;
+    const kp = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveKey']);
+    const pub = new Uint8Array(await crypto.subtle.exportKey('raw', kp.publicKey));
+    const priv = await crypto.subtle.exportKey('jwk', kp.privateKey);
+    const id = randId(), salt = randId();
+    const ah = await Promise.all(answers.map(a => hashAns(salt, a)));
+    const meta = { v: 1, id, pub: b64u(pub), mime: clip.type, hint: $('hint').value.trim().slice(0, 120), from: $('from').value.trim().slice(0, 40), salt, ah };
+    const payload = b64u(await deflate(pack(meta, await blobU8(clip))));
+    if (!store.put(id, { priv, answers, created: Date.now() })) throw new Error('storage');
+    const url = baseURL() + '#c=' + payload;
+    $('cLink').textContent = url;
+    $('cShare').onclick = () => share(url, (meta.from ? meta.from + ' challenges you' : 'You’re challenged') + ': guess the song in 10 seconds! 🎵');
+    $('cCopy').onclick = () => copy(url, $('cCopy'));
+    show('made'); $('made').scrollIntoView({ behavior: 'smooth' });
+  } catch (e) {
+    err.textContent = e.message === 'storage' ? 'This browser blocked local storage (private mode?), so replies could not be unlocked here. Try a normal window.' : 'Something went wrong preparing the clip: ' + e.message;
+  } finally { btn.disabled = false; btn.textContent = 'Create challenge link'; }
+}
+
+// =================== PLAY ===================
+async function initPlay(payload) {
+  show('v-play');
+  let ch;
+  try { ch = unpack(await inflate(unb64u(payload))); } catch { $('pErr').textContent = 'This challenge link looks broken or incomplete. Ask for it again.'; $('ready').disabled = true; return; }
+  const m = ch.meta;
+  $('pFrom').textContent = (m.from ? m.from + ' challenges you' : 'You’ve been challenged') + ' 🎵';
+  $('pHint').textContent = m.hint ? 'Hint: ' + m.hint : '';
+  const clipURL = URL.createObjectURL(new Blob([ch.bin], { type: m.mime }));
+  let mic = null;
+
+  $('ready').onclick = async () => {
+    $('ready').disabled = true;
+    try { mic = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch { mic = null; }
+    if (!mic || !window.MediaRecorder) { $('aVoice').disabled = true; $('aVoice').textContent = '🎤 Mic off'; }
+    const audio = new Audio(clipURL);
+    audio.preload = 'auto';
+    show('p-intro', false); show('p-count');
+    for (let n = 3; n > 0; n--) { $('countNum').textContent = n; await new Promise(r => setTimeout(r, 800)); }
+    show('p-count', false); show('p-listen');
+    const ended = new Promise(r => { audio.onended = r; audio.onerror = r; });
+    try { await audio.play(); } catch {}
+    const cap = setTimeout(() => audio.pause(), (CLIP_MAX + 2) * 1000);
+    await Promise.race([ended, new Promise(r => setTimeout(r, (CLIP_MAX + 2) * 1000))]);
+    clearTimeout(cap); audio.pause();
+    show('p-listen', false); show('p-answer');
+    runAnswer(m, mic);
+  };
+}
+
+function runAnswer(m, mic) {
+  const t0 = performance.now(), deadline = t0 + ANSWER_SECONDS * 1000;
+  let finished = false, voice = null, raf;
+  setTimeout(() => $('aText').focus(), 50);
+  const tick = () => {
+    const left = Math.max(0, deadline - performance.now());
+    $('timeNum').textContent = Math.ceil(left / 1000);
+    $('arc').setAttribute('stroke-dashoffset', 553 * (1 - left / (ANSWER_SECONDS * 1000)));
+    $('ring').classList.toggle('urgent', left < 3000);
+    if (left <= 0) return timeUp();
+    raf = requestAnimationFrame(tick);
+  };
+  raf = requestAnimationFrame(tick);
+  const elapsed = () => Math.round(performance.now() - t0);
+  const lock = () => { finished = true; cancelAnimationFrame(raf); ['aText','aSend','aVoice','aPhoto'].forEach(i => $(i).disabled = true); };
+
+  const finish = async (kind, data, late = false) => {
+    const ms = Math.min(elapsed(), ANSWER_SECONDS * 1000);
+    let correct = null;
+    if (kind === 'text') correct = m.ah.includes(await hashAns(m.salt, data));
+    if (mic) mic.getTracks().forEach(x => x.stop());
+    await sendReply(m, { kind, ms, late, correct, text: kind === 'text' ? data.slice(0, 200) : '', mime: data instanceof Blob ? data.type : '' }, data instanceof Blob ? await blobU8(data) : undefined);
+  };
+  async function timeUp() {
+    if (finished) return;
+    if (voice) { voice.stop(); return; } // recording finishes the answer
+    lock();
+    const t = $('aText').value.trim();
+    if (t) finish('text', t); else finish('none', '');
+  }
+  const sendText = () => { const t = $('aText').value.trim(); if (!t || finished) return; lock(); finish('text', t); };
+  $('aSend').onclick = sendText;
+  $('aText').onkeydown = e => { if (e.key === 'Enter') sendText(); };
+  $('aVoice').onclick = async () => {
+    if (finished || !mic) return;
+    if (voice) { voice.stop(); return; }
+    voice = recorder(mic, 12000); voice.start();
+    $('aVoice').textContent = '■ Stop & send'; $('aVoice').classList.add('live');
+    $('aText').disabled = $('aSend').disabled = $('aPhoto').disabled = true;
+    const blob = await voice.done;
+    lock(); finish('voice', blob);
+  };
+  $('aPhoto').onclick = () => { if (!finished) $('aPhotoIn').click(); };
+  $('aPhotoIn').onchange = async () => {
+    const f = $('aPhotoIn').files[0]; if (!f || finished) return;
+    const late = performance.now() > deadline;
+    lock();
+    try { finish('photo', await shrinkImage(f), late); } catch { finish('none', ''); }
+  };
+}
+
+async function sendReply(m, info, bin) {
+  info.name = $('pName').value.trim().slice(0, 40);
+  const creatorPub = await crypto.subtle.importKey('raw', unb64u(m.pub), { name: 'ECDH', namedCurve: 'P-256' }, false, []);
+  const eph = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey({ name: 'ECDH', public: creatorPub }, eph.privateKey, { name: 'AES-GCM', length: 256 }, false, ['encrypt']);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: enc.encode(m.id) }, key, pack(info, bin)));
+  const ephPub = new Uint8Array(await crypto.subtle.exportKey('raw', eph.publicKey));
+  const url = baseURL() + '#r=' + [m.id, b64u(ephPub), b64u(iv), b64u(ct)].join('.');
+  show('p-answer', false); show('p-done');
+  const titles = { text: info.correct ? 'Correct! 🎉' : 'Answer locked in!', voice: 'Voice answer locked in! 🎤', photo: info.late ? 'Photo sent… a bit late ⏰' : 'Photo answer locked in! 📷', none: 'Time’s up! ⏰' };
+  $('dTitle').textContent = titles[info.kind];
+  $('dSub').textContent = info.kind === 'none' ? 'No answer this time, but you can still let them know.' : 'Answered in ' + (info.ms / 1000).toFixed(1) + ' s' + (info.kind === 'text' && !info.correct ? ' · they’ll judge it' : '');
+  $('dTo').textContent = m.from || 'them';
+  $('rLink').textContent = url;
+  $('rShare').onclick = () => share(url, (info.name || 'Someone') + ' answered your Guess the Song challenge 🎵');
+  $('rCopy').onclick = () => copy(url, $('rCopy'));
+}
+
+// =================== REPLY ===================
+async function initReply(frag) {
+  show('v-reply');
+  $('newC').onclick = () => { location.hash = ''; location.reload(); };
+  const body = $('rBody'), err = $('rErr');
+  const [id, ephS, ivS, ctS] = frag.split('.');
+  const saved = id && store.get(id);
+  if (!saved) { $('rTitle').textContent = 'Can’t unlock this reply here'; err.textContent = 'Only the device and browser that created this challenge can open the answer. Open the link there.'; return; }
+  try {
+    const priv = await crypto.subtle.importKey('jwk', saved.priv, { name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveKey']);
+    const ephPub = await crypto.subtle.importKey('raw', unb64u(ephS), { name: 'ECDH', namedCurve: 'P-256' }, false, []);
+    const key = await crypto.subtle.deriveKey({ name: 'ECDH', public: ephPub }, priv, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+    const pt = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64u(ivS), additionalData: enc.encode(id) }, key, unb64u(ctS)));
+    const { meta: r, bin } = unpack(pt);
+    $('rTitle').textContent = (r.name || 'Your friend') + ' answered!';
+    const add = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; body.appendChild(e); return e; };
+    const p = add('p');
+    const badge = document.createElement('span');
+    if (r.kind === 'none') { badge.className = 'badge bad'; badge.textContent = 'No answer in time'; }
+    else if (r.kind === 'text') { badge.className = 'badge ' + (r.correct ? 'ok' : 'n'); badge.textContent = r.correct ? 'Correct ✓' : 'Not an exact match: you judge'; }
+    else { badge.className = 'badge ' + (r.late ? 'bad' : 'n'); badge.textContent = r.late ? 'Arrived after the buzzer' : 'You judge it'; }
+    p.appendChild(badge);
+    if (r.kind !== 'none') p.append('  answered in ' + (r.ms / 1000).toFixed(1) + ' s');
+    if (r.kind === 'text') add('p', '“' + r.text + '”', 'big');
+    if (r.kind === 'voice') { const a = add('audio'); a.controls = true; a.src = URL.createObjectURL(new Blob([bin], { type: r.mime })); }
+    if (r.kind === 'photo') { const i = add('img', null, 'answer'); i.alt = 'Photo answer'; i.src = URL.createObjectURL(new Blob([bin], { type: r.mime })); }
+    add('p', 'Correct answer: ' + saved.answers.join(' / '), 'muted');
+    const del = add('button', 'Forget this challenge on this device'); del.className = 'ghost'; del.type = 'button';
+    del.onclick = () => { store.del(id); del.textContent = 'Forgotten. Later replies can’t be opened.'; del.disabled = true; };
+  } catch { $('rTitle').textContent = 'Can’t unlock this reply'; err.textContent = 'The link is incomplete or was changed on the way. Ask them to send it again.'; }
+}
+
+// =================== ROUTER ===================
+function route() {
+  ['v-create','v-play','v-reply'].forEach(v => show(v, false));
+  const h = location.hash.slice(1);
+  if (!('CompressionStream' in window) || !crypto.subtle) { document.getElementById('app').insertAdjacentHTML('beforeend', '<div class="card err">This browser is too old for Guess the Song. Please update it.</div>'); return; }
+  if (h.startsWith('c=')) initPlay(h.slice(2));
+  else if (h.startsWith('r=')) initReply(h.slice(2));
+  else initCreate();
+}
+window.addEventListener('hashchange', () => location.reload());
+route();
+})();
+</script>
+</body>
+</html>
