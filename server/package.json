@@ -1,0 +1,15 @@
+{
+  "name": "guess-the-song-server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Turns a music link into song, artist and the most-replayed 10-second window.",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

@@ -4,7 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob: data:; media-src blob: data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://www.youtube.com https://s.ytimg.com; style-src 'unsafe-inline'; img-src blob: data: https://i.ytimg.com; media-src blob: data:; frame-src https://www.youtube-nocookie.com https://www.youtube.com; connect-src https://*.up.railway.app; form-action 'none'; base-uri 'none'">
+<!-- Address of the helper server on Railway (no trailing slash). -->
+<meta name="gts-api" content="">
 <title>Guess the Song</title>
 <style>
 :root{--bg:#120d1f;--bg2:#1d1533;--card:#241a40;--line:#3a2d63;--text:#f4efff;--muted:#a99cc9;--accent:#ffcc33;--accent2:#ff4f8b;--ok:#3ddc97;--bad:#ff5c5c;--r:18px}
@@ -54,6 +56,16 @@ audio{width:100%;margin:8px 0}
 .lock{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--muted);margin-top:18px}
 footer{max-width:520px;margin:24px auto 0;color:var(--muted);font-size:12px;text-align:center}
 .err{color:var(--bad);font-size:14px;margin-top:8px}
+.stage{position:relative;width:200px;height:200px;margin:8px auto 16px;border-radius:50%;overflow:hidden}
+.stage .cover{position:absolute;inset:0;z-index:2;border-radius:50%;background:radial-gradient(circle,var(--accent2),#7a2bff);display:flex;align-items:center;justify-content:center;font-size:56px}
+.stage.playing .cover{animation:pulse .6s ease-in-out infinite alternate}
+.stage iframe{position:absolute;inset:0;width:200px;height:200px}
+.found{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:12px 0;font-size:15px}
+.found b{color:var(--muted);font-weight:600}
+.preview-yt{width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#000;margin:10px 0}
+.preview-yt iframe{width:100%;height:100%}
+.nudge{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.nudge button{padding:9px 14px;font-size:14px}
 </style>
 </head>
 <body>
@@ -66,10 +78,21 @@ footer{max-width:520px;margin:24px auto 0;color:var(--muted);font-size:12px;text
     <div class="card">
       <h2>1 · Pick a clip</h2>
       <div class="tabs">
-        <button id="tab-file" class="on" type="button">Upload a song</button>
-        <button id="tab-mic" type="button">Hum / record it</button>
+        <button id="tab-link" class="on" type="button">Paste a link</button>
+        <button id="tab-file" type="button">Upload</button>
+        <button id="tab-mic" type="button">Hum it</button>
       </div>
-      <div id="src-file">
+      <div id="src-link">
+        <p class="muted small">YouTube, YouTube Music, Spotify, SoundCloud, Apple Music, Deezer… We find the most replayed part and play 5 seconds either side of it.</p>
+        <div class="row"><input id="link" type="text" inputmode="url" placeholder="https://open.spotify.com/track/…" autocomplete="off"><button id="findBtn" type="button" style="flex:0 0 auto">Find song</button></div>
+        <div id="linkErr" class="err"></div>
+        <div id="foundBox" class="hidden">
+          <div class="found"><b>Song</b><span id="fSong"></span><b>Artist</b><span id="fArtist"></span><b>Clip</b><span id="fClip"></span></div>
+          <div class="preview-yt"><div id="prevPlayer"></div></div>
+          <div class="nudge"><button id="nBack" class="ghost" type="button">−5 s</button><button id="nPlay" type="button">▶ Preview clip</button><button id="nFwd" class="ghost" type="button">+5 s</button></div>
+        </div>
+      </div>
+      <div id="src-file" class="hidden">
         <input id="file" type="file" accept="audio/*">
         <div id="trim" class="hidden">
           <audio id="preview" controls></audio>
@@ -90,7 +113,7 @@ footer{max-width:520px;margin:24px auto 0;color:var(--muted);font-size:12px;text
       <h2>2 · The answer</h2>
       <label for="answer">Correct answer(s)</label>
       <input id="answer" type="text" placeholder="e.g. Bohemian Rhapsody / Queen">
-      <p class="muted small">Separate alternatives with “/”. Typed answers that match are checked automatically. The answer stays on this device only.</p>
+      <p class="muted small">Filled in automatically from the link; edit it if needed. Separate alternatives with “/”: typing any one of them counts as correct. The answer stays on this device only.</p>
       <label for="hint">Hint for your friend (optional)</label>
       <input id="hint" type="text" placeholder="e.g. 70s rock, name the song">
       <label for="from">Your name (optional)</label>
@@ -115,11 +138,13 @@ footer{max-width:520px;margin:24px auto 0;color:var(--muted);font-size:12px;text
     <div id="p-intro" class="card center">
       <p class="big" id="pFrom">You’ve been challenged!</p>
       <p id="pHint" class="muted"></p>
+      <div id="stage" class="stage hidden"><div id="ytPlayer"></div><div class="cover">🎧</div></div>
       <p>A short clip will play once. When it ends you have <b>10 seconds</b> to type the answer, say it, or snap a photo of it.</p>
       <label for="pName" style="text-align:left">Your name</label>
       <input id="pName" type="text" placeholder="So they know who answered">
       <p class="muted small" style="margin-top:10px">We’ll ask for your microphone first so the clock isn’t wasted. You can say no and type instead.</p>
       <button id="ready" style="width:100%;margin-top:6px">I’m ready</button>
+      <button id="playNow" class="pink hidden" style="width:100%;margin-top:6px">▶ Play the clip</button>
       <div id="pErr" class="err"></div>
     </div>
     <div id="p-count" class="card center hidden"><div class="ring"><div class="num" id="countNum">3</div></div><p class="muted">Get ready…</p></div>
@@ -160,7 +185,7 @@ footer{max-width:520px;margin:24px auto 0;color:var(--muted);font-size:12px;text
     <div class="row"><button id="newC" class="ghost" type="button">Make a new challenge</button></div>
   </section>
 
-  <div class="lock">🔒 <span>No accounts, no server, no tracking. The clip and answers travel only inside the links you share; answers are end-to-end encrypted so only the challenge’s creator can open them.</span></div>
+  <div class="lock">🔒 <span>No accounts, no ads, no tracking by us. Answers travel only inside the links you share and are end-to-end encrypted, so only the challenge’s creator can open them. Song links are looked up by our helper server (which keeps no logs) and played through YouTube’s privacy-enhanced player, so YouTube sees that the video was played.</span></div>
 </main>
 <footer>Guess the Song · prototype</footer>
 
@@ -171,6 +196,47 @@ const $ = id => document.getElementById(id);
 const show = (id, on = true) => $(id).classList.toggle('hidden', !on);
 const enc = new TextEncoder(), dec = new TextDecoder();
 const ANSWER_SECONDS = 10, CLIP_MAX = 6;
+const API = (document.querySelector('meta[name="gts-api"]')?.content || '').replace(/\/$/, '');
+
+// ---------- YouTube player (privacy-enhanced mode) ----------
+let ytLoading = null;
+function loadYT() {
+  if (window.YT && window.YT.Player) return Promise.resolve(window.YT);
+  if (ytLoading) return ytLoading;
+  ytLoading = new Promise((res, rej) => {
+    window.onYouTubeIframeAPIReady = () => res(window.YT);
+    const sc = document.createElement('script');
+    sc.src = 'https://www.youtube.com/iframe_api';
+    sc.onerror = () => rej(new Error('The YouTube player could not load (blocked by an ad blocker?)'));
+    document.head.appendChild(sc);
+    setTimeout(() => rej(new Error('The YouTube player took too long to load')), 20000);
+  });
+  return ytLoading;
+}
+async function makePlayer(elId, videoId, start, end, size) {
+  const YT = await loadYT();
+  return new Promise((res, rej) => {
+    const p = new YT.Player(elId, {
+      host: 'https://www.youtube-nocookie.com', videoId, width: size?.w || 200, height: size?.h || 200,
+      playerVars: { start: Math.floor(start), ...(end ? { end: Math.ceil(end) } : {}), controls: 0, disablekb: 1, playsinline: 1, rel: 0, fs: 0, iv_load_policy: 3, origin: location.origin },
+      events: { onReady: () => res(p), onError: e => rej(new Error([2, 5].includes(e.data) ? 'This video can’t be played' : 'This video can’t be played outside YouTube (the owner blocked it)')) }
+    });
+  });
+}
+// Play [start, end] once. Must be called straight from a click so phones allow sound.
+function playWindow(p, start, end) {
+  return new Promise(res => {
+    let done = false;
+    const finish = () => { if (done) return; done = true; clearInterval(iv); clearTimeout(cap); try { p.pauseVideo(); } catch {} res(); };
+    try { p.unMute(); p.setVolume(100); p.seekTo(start, true); p.playVideo(); } catch {}
+    const iv = setInterval(() => {
+      const t = p.getCurrentTime ? p.getCurrentTime() : 0, st = p.getPlayerState ? p.getPlayerState() : -1;
+      if ((st === 1 && t >= end - 0.05) || st === 0) finish();
+    }, 100);
+    const cap = setTimeout(finish, (end - start + 10) * 1000);
+  });
+}
+const fmt = sec => Math.floor(sec / 60) + ':' + String(Math.floor(sec % 60)).padStart(2, '0');
 
 // ---------- bytes helpers ----------
 const b64u = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); };
@@ -248,8 +314,16 @@ async function copy(url, btn) {
 let clipBlob = null, srcBuf = null;
 function initCreate() {
   show('v-create');
-  $('tab-file').onclick = () => { $('tab-file').classList.add('on'); $('tab-mic').classList.remove('on'); show('src-file'); show('src-mic', false); };
-  $('tab-mic').onclick = () => { $('tab-mic').classList.add('on'); $('tab-file').classList.remove('on'); show('src-mic'); show('src-file', false); };
+  const tabs = ['link', 'file', 'mic'];
+  tabs.forEach(t => $('tab-' + t).onclick = () => tabs.forEach(o => { $('tab-' + o).classList.toggle('on', o === t); show('src-' + o, o === t); }));
+  if (!API) { $('linkErr').textContent = 'Links need the helper server, which isn’t connected yet. Use Upload or Hum it for now.'; $('findBtn').disabled = true; }
+  $('findBtn').onclick = findSong;
+  $('link').onkeydown = e => { if (e.key === 'Enter') findSong(); };
+  $('link').onpaste = () => setTimeout(findSong, 50);
+  const nudge = d => { if (!found) return; const s = Math.min(Math.max(0, found.start + d), Math.max(0, found.duration - 10)); found.start = s; found.end = Math.min(found.duration || s + 10, s + 10); showClip(); };
+  $('nBack').onclick = () => nudge(-5);
+  $('nFwd').onclick = () => nudge(5);
+  $('nPlay').onclick = () => { if (prevPlayer && found) playWindow(prevPlayer, found.start, found.end); };
   const upd = () => { $('startLbl').textContent = (+$('start').value).toFixed(1); $('lenLbl').textContent = $('len').value; };
   $('start').oninput = $('len').oninput = upd;
   $('file').onchange = async () => {
@@ -286,23 +360,54 @@ function initCreate() {
   $('make').onclick = makeChallenge;
 }
 
+let found = null, prevPlayer = null;
+function showClip() {
+  $('fClip').textContent = fmt(found.start) + '–' + fmt(found.end) + (found.timing === 'estimate' ? ' (no replay data, so a guess at the chorus)' : ' · most replayed part');
+}
+async function findSong() {
+  const link = $('link').value.trim();
+  if (!link || !API) return;
+  const btn = $('findBtn'); btn.disabled = true; btn.textContent = 'Finding…'; $('linkErr').textContent = '';
+  try {
+    const r = await fetch(API + '/resolve?url=' + encodeURIComponent(link), { credentials: 'omit', referrerPolicy: 'no-referrer' });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || 'The server couldn’t read that link');
+    found = j;
+    $('fSong').textContent = j.song || '?';
+    $('fArtist').textContent = j.artist || '?';
+    showClip();
+    $('answer').value = [j.song, j.artist].filter(Boolean).join(' / ');
+    show('foundBox');
+    if (prevPlayer) { try { prevPlayer.destroy(); } catch {} $('prevPlayer') || $('foundBox').querySelector('.preview-yt').insertAdjacentHTML('beforeend', '<div id="prevPlayer"></div>'); }
+    prevPlayer = await makePlayer('prevPlayer', j.videoId, j.start, null, { w: 480, h: 270 }); // no fixed end, so nudging works
+  } catch (e) {
+    $('linkErr').textContent = e.message === 'Failed to fetch' ? 'Couldn’t reach the helper server. Try again in a moment.' : e.message;
+  } finally { btn.disabled = !API; btn.textContent = 'Find song'; }
+}
+
 async function makeChallenge() {
   const err = $('makeErr'); err.textContent = '';
   const answers = $('answer').value.split('/').map(s => s.trim()).filter(Boolean);
   if (!answers.length) { err.textContent = 'Add the correct answer first.'; return; }
+  const usingLink = $('tab-link').classList.contains('on');
   const usingFile = $('tab-file').classList.contains('on');
+  if (usingLink && !found) { err.textContent = 'Paste a link and press “Find song” first.'; return; }
   if (usingFile && !srcBuf) { err.textContent = 'Pick a song file first.'; return; }
-  if (!usingFile && !clipBlob) { err.textContent = 'Record a clip first.'; return; }
+  if (!usingLink && !usingFile && !clipBlob) { err.textContent = 'Record a clip first.'; return; }
   const btn = $('make'); btn.disabled = true; btn.textContent = 'Preparing clip…';
   try {
-    const clip = usingFile ? await encodeSlice(srcBuf, +$('start').value, Math.min(+$('len').value, srcBuf.duration - +$('start').value)) : clipBlob;
+    const clip = usingLink ? null : usingFile ? await encodeSlice(srcBuf, +$('start').value, Math.min(+$('len').value, srcBuf.duration - +$('start').value)) : clipBlob;
     const kp = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveKey']);
     const pub = new Uint8Array(await crypto.subtle.exportKey('raw', kp.publicKey));
     const priv = await crypto.subtle.exportKey('jwk', kp.privateKey);
     const id = randId(), salt = randId();
-    const ah = await Promise.all(answers.map(a => hashAns(salt, a)));
-    const meta = { v: 1, id, pub: b64u(pub), mime: clip.type, hint: $('hint').value.trim().slice(0, 120), from: $('from').value.trim().slice(0, 40), salt, ah };
-    const payload = b64u(await deflate(pack(meta, await blobU8(clip))));
+    // Accept each answer alone, plus "song artist" / "artist song" combos.
+    const variants = new Set(answers);
+    if (answers.length >= 2) { variants.add(answers[0] + ' ' + answers[1]); variants.add(answers[1] + ' ' + answers[0]); }
+    const ah = await Promise.all([...variants].map(a => hashAns(salt, a)));
+    const meta = { v: usingLink ? 2 : 1, id, pub: b64u(pub), hint: $('hint').value.trim().slice(0, 120), from: $('from').value.trim().slice(0, 40), salt, ah };
+    if (usingLink) meta.yt = { v: found.videoId, s: found.start, e: found.end }; else meta.mime = clip.type;
+    const payload = b64u(await deflate(pack(meta, clip ? await blobU8(clip) : undefined)));
     if (!store.put(id, { priv, answers, created: Date.now() })) throw new Error('storage');
     const url = baseURL() + '#c=' + payload;
     $('cLink').textContent = url;
@@ -322,8 +427,9 @@ async function initPlay(payload) {
   const m = ch.meta;
   $('pFrom').textContent = (m.from ? m.from + ' challenges you' : 'You’ve been challenged') + ' 🎵';
   $('pHint').textContent = m.hint ? 'Hint: ' + m.hint : '';
-  const clipURL = URL.createObjectURL(new Blob([ch.bin], { type: m.mime }));
   let mic = null;
+  if (m.yt) return initPlayYT(m);
+  const clipURL = URL.createObjectURL(new Blob([ch.bin], { type: m.mime }));
 
   $('ready').onclick = async () => {
     $('ready').disabled = true;
@@ -340,6 +446,31 @@ async function initPlay(payload) {
     await Promise.race([ended, new Promise(r => setTimeout(r, (CLIP_MAX + 2) * 1000))]);
     clearTimeout(cap); audio.pause();
     show('p-listen', false); show('p-answer');
+    runAnswer(m, mic);
+  };
+}
+
+// Link challenges: a hidden YouTube player plays the chosen 10 seconds.
+async function initPlayYT(m) {
+  show('stage');
+  let player = null, mic = null;
+  $('ready').disabled = true; $('ready').textContent = 'Loading the song…';
+  try { player = await makePlayer('ytPlayer', m.yt.v, m.yt.s, m.yt.e); }
+  catch (e) { $('pErr').textContent = e.message; $('ready').textContent = 'Can’t play this one'; return; }
+  $('ready').disabled = false; $('ready').textContent = 'I’m ready';
+  $('ready').onclick = async () => {
+    $('ready').disabled = true;
+    try { mic = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch { mic = null; }
+    if (!mic || !window.MediaRecorder) { $('aVoice').disabled = true; $('aVoice').textContent = '🎤 Mic off'; }
+    show('ready', false); show('playNow');
+    $('pHint').textContent = (m.hint ? 'Hint: ' + m.hint + ' · ' : '') + 'Turn your sound up 🔊';
+  };
+  $('playNow').onclick = async () => {
+    $('playNow').disabled = true; $('playNow').textContent = 'Listen…';
+    $('stage').classList.add('playing');
+    await playWindow(player, m.yt.s, m.yt.e); // started inside the click, so phones allow sound
+    $('stage').classList.remove('playing');
+    show('p-intro', false); show('p-answer');
     runAnswer(m, mic);
   };
 }
