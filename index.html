@@ -83,7 +83,7 @@ footer{max-width:520px;margin:24px auto 0;color:var(--muted);font-size:12px;text
         <button id="tab-mic" type="button">Hum it</button>
       </div>
       <div id="src-link">
-        <p class="muted small">YouTube, YouTube Music, Spotify, SoundCloud, Apple Music, Deezer… We find the most replayed part and play 5 seconds either side of it.</p>
+        <p class="muted small">YouTube, YouTube Music, Spotify, SoundCloud, Apple Music, Deezer… Your friend hears the first 10 seconds and has to name it. The answer fills in automatically.</p>
         <div class="row"><input id="link" type="text" inputmode="url" placeholder="https://open.spotify.com/track/…" autocomplete="off"><button id="findBtn" type="button" style="flex:0 0 auto">Find song</button></div>
         <div id="linkErr" class="err"></div>
         <div id="foundBox" class="hidden">
@@ -320,7 +320,7 @@ function initCreate() {
   $('findBtn').onclick = findSong;
   $('link').onkeydown = e => { if (e.key === 'Enter') findSong(); };
   $('link').onpaste = () => setTimeout(findSong, 50);
-  const nudge = d => { if (!found) return; const s = Math.min(Math.max(0, found.start + d), Math.max(0, found.duration - 10)); found.start = s; found.end = Math.min(found.duration || s + 10, s + 10); showClip(); };
+  const nudge = d => { if (!found) return; found.start = Math.min(Math.max(0, found.start + d), 900); found.end = found.start + 10; showClip(); }; // e.g. skip a video's spoken intro
   $('nBack').onclick = () => nudge(-5);
   $('nFwd').onclick = () => nudge(5);
   $('nPlay').onclick = () => { if (prevPlayer && found) playWindow(prevPlayer, found.start, found.end); };
@@ -362,7 +362,7 @@ function initCreate() {
 
 let found = null, prevPlayer = null;
 function showClip() {
-  $('fClip').textContent = fmt(found.start) + '–' + fmt(found.end) + (found.timing === 'estimate' ? ' (no replay data, so a guess at the chorus)' : ' · most replayed part');
+  $('fClip').textContent = fmt(found.start) + '–' + fmt(found.end) + (found.start === 0 ? ' · the first 10 seconds' : ' · skipping the first ' + found.start + ' s');
 }
 async function findSong() {
   const link = $('link').value.trim();

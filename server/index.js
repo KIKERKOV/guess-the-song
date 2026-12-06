@@ -1,13 +1,11 @@
 // Guess the Song helper server.
-// One job: turn a music link into { song, artist, YouTube video, most-replayed clip window }.
+// One job: turn a music link into { song, artist, YouTube video } so the game can play its first 10 seconds.
 // Privacy: no database, no request logging, no cookies; responses are not stored.
 import http from 'node:http';
-import {
-  extractJSON, mostReplayed, musicInfo, parseTitle, cleanSong, cleanArtist,
-  firstSearchResult, youtubeId, parseSpotifyEmbed, spotifyTrack, parseGeneric, clipWindow
-} from './lib.js';
+import { extractJSON, parseTitle, firstSearchResult, youtubeId, parseSpotifyEmbed, spotifyTrack, parseGeneric } from './lib.js';
 
 const PORT = process.env.PORT || 3000;
+const CLIP_SECONDS = 10;
 const ALLOWED = (process.env.ALLOWED_ORIGINS || 'https://kikerkov.github.io').split(',').map(s => s.trim()).filter(Boolean);
 const HEADERS = {
   'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
@@ -21,23 +19,17 @@ async function get(url) {
   return { html: await r.text(), url: r.url };
 }
 
+// Song info for a YouTube video via YouTube's public oEmbed endpoint (the official way to
+// read a video's title and channel; no API key, no page scraping).
 async function youtubeVideo(id) {
-  const { html } = await get(`https://www.youtube.com/watch?v=${id}&hl=en&gl=US`);
-  const player = extractJSON(html, 'ytInitialPlayerResponse = ') || {};
-  const data = extractJSON(html, 'ytInitialData = ') || {};
-  const vd = player.videoDetails || {};
-  if (!vd.videoId) throw Object.assign(new Error('video not found or unavailable'), { status: 404 });
-  if (player.playabilityStatus?.playableInEmbed === false) throw Object.assign(new Error('this video can’t be played outside YouTube; try another upload'), { status: 422 });
-  const duration = +vd.lengthSeconds || 0;
-  const peak = mostReplayed(data, duration);
-  const music = musicInfo(data);
-  const guess = parseTitle(vd.title || '', vd.author || '');
-  return {
-    videoId: vd.videoId, title: vd.title, channel: vd.author, duration,
-    song: music.song ? cleanSong(music.song) : guess.song,
-    artist: music.artist ? cleanArtist(music.artist) : guess.artist,
-    peak
-  };
+  const url = `https://www.youtube.com/oembed?format=json&url=${encodeURIComponent('https://www.youtube.com/watch?v=' + id)}`;
+  const r = await fetch(url, { headers: HEADERS, signal: AbortSignal.timeout(8000) });
+  if (r.status === 401 || r.status === 403) throw Object.assign(new Error('this video can’t be played outside YouTube; try another upload'), { status: 422 });
+  if (r.status === 404 || r.status === 400) throw Object.assign(new Error('video not found or private'), { status: 404 });
+  if (!r.ok) throw Object.assign(new Error('YouTube didn’t answer, try again'), { status: 502 });
+  const j = await r.json();
+  const guess = parseTitle(j.title || '', j.author_name || '');
+  return { videoId: id, title: j.title, channel: j.author_name, song: guess.song, artist: guess.artist };
 }
 
 async function searchYouTube(q) {
@@ -74,13 +66,10 @@ async function resolve(link) {
   }
 
   const v = await youtubeVideo(id);
-  const song = meta?.song || v.song, artist = meta?.artist || v.artist;
-  const peakSec = v.peak ? v.peak.sec : Math.max(0, v.duration * 0.33);
-  const { start, end } = clipWindow(peakSec, v.duration);
+  // "Guess the start": the clip is the song's first 10 seconds.
   return {
-    platform, videoId: v.videoId, song, artist, videoTitle: v.title, duration: v.duration,
-    peak: Math.round(peakSec * 10) / 10, start, end,
-    timing: v.peak ? v.peak.how : 'estimate' // most-replayed | heatmap | estimate
+    platform, videoId: v.videoId, song: meta?.song || v.song, artist: meta?.artist || v.artist,
+    videoTitle: v.title, start: 0, end: CLIP_SECONDS, timing: 'start'
   };
 }
 

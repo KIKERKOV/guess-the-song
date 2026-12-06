@@ -2,20 +2,20 @@
 
 A tiny private party game you play through links.
 
-1. **Create**: paste a song link (YouTube, YouTube Music, Spotify, SoundCloud, Apple Music, Deezer…). The game finds the song name and artist, picks YouTube's **most replayed** moment, and plays 5 seconds either side of it. Or upload a song / hum it instead.
+1. **Create**: paste a song link (YouTube, YouTube Music, Spotify, SoundCloud, Apple Music, Deezer…). The game reads the song name and artist and fills in the answer; your friend hears the **first 10 seconds** (you can shift it in 5-second steps to skip a video's spoken intro). Or upload a song / hum it instead.
 2. **Share**: you get a challenge link. Send it to a friend over any messenger.
 3. **Play**: the clip plays once, then your friend has **10 seconds** to answer by **typing**, **voice**, or **photo**.
 4. **Reply**: they get a reply link to send back. Open it on the device you created the challenge on to see their answer, how fast they were, and whether a typed answer matched.
 
 ## Helper server (for song links)
 
-`server/` is a tiny Node app with no dependencies. It turns a link into `{ song, artist, YouTube video, most-replayed 10-second window }`:
+`server/` is a tiny Node app with no dependencies. It turns a link into `{ song, artist, YouTube video }`:
 
-- **YouTube / YouTube Music**: reads the video page's heatmap (the "Most replayed" graph) and its music info.
-- **Spotify**: reads the track's song and artist from Spotify's embed page, then finds the song on YouTube.
-- **Anything else**: reads the page title (e.g. "Song by Artist on Apple Music"), then finds it on YouTube.
+- **YouTube / YouTube Music**: song and artist from YouTube's public oEmbed endpoint (title + channel).
+- **Spotify**: song and artist from Spotify's embed page, then the song is found on YouTube.
+- **Anything else**: the page title (e.g. "Song by Artist on Apple Music"), then found on YouTube.
 
-The opening seconds of every video are always "hot" (everyone starts there), so the first max(10 s, 5%) is ignored. If a video has no heatmap yet, it guesses the chorus at ~⅓ of the way in.
+The clip is the song's first 10 seconds. (An earlier version used YouTube's "Most replayed" heatmap, but YouTube blocks cloud servers from the page that holds it, and there's no official API for it.)
 
 It keeps no database, writes no request logs and stores nothing. It only answers requests from `https://kikerkov.github.io` (change with the `ALLOWED_ORIGINS` variable) and allows 30 lookups per minute per visitor.
 
@@ -31,7 +31,7 @@ Run locally: `cd server && npm start`, tests: `npm test`.
 ## Privacy design
 
 - **No accounts, no analytics.** The page is one static `index.html`. Its Content-Security-Policy only allows talking to the helper server and YouTube's player, nothing else.
-- **Link mode trade-off:** the clip plays through YouTube's privacy-enhanced (`youtube-nocookie.com`) player, so YouTube sees the video being played. The player is hidden so its title doesn't give the answer away; note that YouTube's API terms don't allow hiding the player, so that's a risk for a public site. The helper server reads YouTube pages directly, which YouTube's terms also don't allow.
+- **Link mode trade-off:** the clip plays through YouTube's privacy-enhanced (`youtube-nocookie.com`) player, so YouTube sees the video being played. The player is hidden so its title doesn't give the answer away; note that YouTube's API terms don't allow hiding the player, so that's a risk for a public site. The helper server reads YouTube search results to match Spotify and other links to a video, which YouTube's terms don't formally allow.
 - **Everything travels in the link fragment** (the part after `#`). Browsers never send fragments to the web server, so the host never sees clips or answers.
 - **Answers are end-to-end encrypted.** Each challenge has its own P-256 key pair. The public key goes in the challenge link and the private key stays in the creator's browser (`localStorage`). Replies are encrypted with ECDH + AES-GCM-256, so only the creator's device can open them, even if a reply link leaks.
 - **The correct answer never leaves your device.** The challenge carries only salted hashes, used to auto-check typed answers.
