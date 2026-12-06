@@ -22,7 +22,7 @@ It keeps no database, writes no request logs and stores nothing. It only answers
 ### Deploy on Railway
 
 1. railway.com → **New Project** → **Deploy from GitHub repo** → pick `guess-the-song`.
-2. Open the service → **Settings** → **Root Directory**: `server`.
+2. (No root-directory setting needed: the root `package.json` starts `server/index.js`.)
 3. **Settings** → **Networking** → **Generate Domain**.
 4. Put that address in `index.html`: `<meta name="gts-api" content="https://YOUR-APP.up.railway.app">`.
 

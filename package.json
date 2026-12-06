@@ -1,0 +1,12 @@
+{
+  "name": "guess-the-song",
+  "private": true,
+  "description": "Root entry so Railway runs the helper server; the game itself is the static index.html.",
+  "scripts": {
+    "start": "node server/index.js",
+    "test": "cd server && node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
