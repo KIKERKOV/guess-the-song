@@ -8,6 +8,21 @@
 <!-- Address of the helper server on Railway (no trailing slash). -->
 <meta name="gts-api" content="https://guess-the-song-production-1057e8ed.up.railway.app">
 <title>Guess the Song</title>
+<script>
+// Phones in "Desktop site" mode ignore the viewport tag and lay pages out ~980px wide,
+// which makes everything tiny. Detect that (small touch screen, wide layout) and zoom to fit.
+(function fit() {
+  try {
+    var sw = Math.min(screen.width, screen.height);
+    var touch = window.matchMedia && matchMedia('(pointer: coarse)').matches;
+    var w = document.documentElement.clientWidth || innerWidth;
+    var h = document.documentElement;
+    if (touch && sw && sw < 700 && w > sw * 1.3) { h.style.zoom = (w / sw).toFixed(3); h.classList.add('phone'); }
+    else { h.style.zoom = ''; h.classList.remove('phone'); }
+  } catch (e) {}
+  if (!fit.bound) { fit.bound = true; addEventListener('orientationchange', function () { setTimeout(fit, 300); }); }
+})();
+</script>
 <style>
 /* Mobile-first: base styles target phones; wider screens only get more breathing room. */
 :root{--bg:#120d1f;--bg2:#1d1533;--card:#241a40;--line:#3a2d63;--text:#f4efff;--muted:#a99cc9;--accent:#ffcc33;--accent2:#ff4f8b;--ok:#3ddc97;--bad:#ff5c5c;--r:20px;--tap:52px}
@@ -97,11 +112,12 @@ footer{max-width:480px;margin:16px auto 0;color:var(--muted);font-size:12px;text
 details summary{cursor:pointer;margin-top:14px;padding:10px 0;text-align:center;list-style:none}
 details summary::-webkit-details-marker{display:none}
 @media (min-width:640px){
-  body{padding-top:32px}
-  h1{font-size:30px}
-  .card{padding:20px}
-  .sticky{position:static;background:none;margin:0;padding:0}
+  html:not(.phone) body{padding-top:32px}
+  html:not(.phone) h1{font-size:30px}
+  html:not(.phone) .card{padding:20px}
+  html:not(.phone) .sticky{position:static;background:none;margin:0;padding:0}
 }
+html.phone .screen{min-height:0}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
