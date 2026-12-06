@@ -5,7 +5,7 @@ A tiny private party game you play through links.
 1. **Create**: paste a song link (YouTube, YouTube Music, Spotify, SoundCloud, Apple Music, Deezer…). The game reads the song name and artist and fills in the answer; your friend hears the **first 10 seconds** (you can shift it in 5-second steps to skip a video's spoken intro). Or upload a song / hum it instead.
 2. **Share**: you get a challenge link. Send it to a friend over any messenger.
 3. **Play**: the clip plays once, then your friend has **10 seconds** to answer by **typing**, **voice**, or **photo**.
-4. **Instant result**: your friend immediately sees **Correct 🎉 / Wrong ✗** and what the song was. Typed answers are checked forgivingly (song, artist or both; small typos are fine). Voice and photo answers are yours to judge.
+4. **Instant result**: your friend immediately sees **Correct 🎉 / Wrong ✗** and what the song was. Typed answers get a **% match** against the song, the artist or both; **70%+ counts as correct**, so up to 30% can be missing or misspelled. Voice and photo answers are yours to judge.
 5. **Results come to you**: the answer lands in **Your challenges** on the create page (live, every 10 s), on the device you created the challenge on. If the server can't be reached, your friend gets a reply link to send back instead.
 
 ## Helper server (for song links)

@@ -166,7 +166,7 @@ html.phone .screen{min-height:0}
       <h2>2 · The answer</h2>
       <label for="answer">Correct answer(s)</label>
       <input id="answer" type="text" placeholder="e.g. Bohemian Rhapsody / Queen" autocomplete="off">
-      <p class="muted small">Filled in from the link; edit it if needed. Put “/” between alternatives: any one of them counts, and small typos are fine. Your friend sees it after they guess.</p>
+      <p class="muted small">Filled in from the link; edit it if needed. Put “/” between alternatives: any one of them counts. Guesses that are 70%+ right (typos, a missing word) count as correct. Your friend sees it after they guess.</p>
       <label for="hint">Hint for your friend (optional)</label>
       <input id="hint" type="text" placeholder="e.g. 70s rock, name the song">
       <label for="from">Your name (optional)</label>
@@ -323,13 +323,27 @@ function similar(a, b) {
     d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
   return 1 - d[m][n] / Math.max(m, n);
 }
-function judge(guess, answers) {
+// Match score 0–1 against the song, the artist, or both. 70% or more counts as correct,
+// so up to 30% of the answer can be missing or misspelled.
+const PASS = 0.7;
+function matchScore(guess, answers) {
   const g = norm(guess);
-  if (!g) return false;
+  if (!g) return 0;
   const vs = [...answers];
   if (answers.length >= 2) vs.push(answers[0] + ' ' + answers[1], answers[1] + ' ' + answers[0]);
-  return vs.map(norm).filter(Boolean).some(a => g === a || (a.length >= 4 && g.includes(a)) || similar(g, a) >= (a.length <= 5 ? 0.8 : 0.75));
+  const gw = g.split(' ');
+  let best = 0;
+  for (const a of vs.map(norm).filter(Boolean)) {
+    if (g === a || (a.length >= 4 && g.includes(a))) return 1;
+    const chars = similar(g, a);
+    // Word by word: how much of the answer they got (each word may have typos).
+    const aw = a.split(' ');
+    const words = aw.reduce((t, w) => t + Math.max(...gw.map(x => similar(x, w))) * w.length, 0) / aw.reduce((t, w) => t + w.length, 0);
+    best = Math.max(best, chars, words);
+  }
+  return Math.round(best * 100) / 100;
 }
+const judge = (guess, answers) => matchScore(guess, answers) >= PASS;
 const hashAns = async (salt, s) => b64u(new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(salt + '|' + norm(s))))).slice(0, 12);
 
 // ---------- local key store (creator's device only) ----------
@@ -585,9 +599,13 @@ function runAnswer(m, mic) {
   const finish = async (kind, data, late = false) => {
     const ms = Math.min(elapsed(), ANSWER_SECONDS * 1000);
     let correct = null;
-    if (kind === 'text') correct = m.ans ? judge(data, m.ans) : m.ah.includes(await hashAns(m.salt, data));
+    let score = null;
+    if (kind === 'text') {
+      if (m.ans) { score = matchScore(data, m.ans); correct = score >= PASS; }
+      else correct = m.ah.includes(await hashAns(m.salt, data));
+    }
     if (mic) mic.getTracks().forEach(x => x.stop());
-    await sendReply(m, { kind, ms, late, correct, text: kind === 'text' ? data.slice(0, 200) : '', mime: data instanceof Blob ? data.type : '' }, data instanceof Blob ? await blobU8(data) : undefined);
+    await sendReply(m, { kind, ms, late, correct, score, text: kind === 'text' ? data.slice(0, 200) : '', mime: data instanceof Blob ? data.type : '' }, data instanceof Blob ? await blobU8(data) : undefined);
   };
   async function timeUp() {
     if (finished) return;
@@ -634,7 +652,7 @@ async function sendReply(m, info, bin) {
   buzz(info.correct ? [60, 40, 60] : (info.kind === 'text' && m.ans) || info.kind === 'none' ? 300 : 60);
   window.scrollTo({ top: 0, behavior: 'smooth' });
   $('dTitle').style.color = info.correct ? 'var(--ok)' : (info.kind === 'text' && m.ans) || info.kind === 'none' ? 'var(--bad)' : '';
-  $('dSub').textContent = info.kind === 'none' ? 'No answer this time.' : 'Answered in ' + (info.ms / 1000).toFixed(1) + ' s' + (info.kind === 'voice' || info.kind === 'photo' ? ' · ' + (m.from || 'they') + ' will judge it' : '');
+  $('dSub').textContent = info.kind === 'none' ? 'No answer this time.' : (info.score != null ? Math.round(info.score * 100) + '% match · ' : '') + 'Answered in ' + (info.ms / 1000).toFixed(1) + ' s' + (info.kind === 'voice' || info.kind === 'photo' ? ' · ' + (m.from || 'they') + ' will judge it' : '');
   if (m.ans) { const rv = $('dReveal'); rv.className = 'reveal'; rv.textContent = 'It was '; const b = document.createElement('b'); b.textContent = m.ans.join(' – '); rv.appendChild(b); }
   $('dTo').textContent = m.from || 'them';
   // Deliver automatically through the encrypted inbox; the reply link stays as a backup.
@@ -675,7 +693,7 @@ function renderResult(el, r, bin) {
   if (r.kind === 'none') { badge.classList.add('bad'); badge.textContent = 'No answer in time'; }
   else if (r.kind === 'text') { badge.classList.add(r.correct ? 'ok' : 'bad'); badge.textContent = r.correct ? 'Correct ✓' : 'Wrong ✗'; }
   else { badge.classList.add(r.late ? 'bad' : 'n'); badge.textContent = r.late ? 'After the buzzer' : 'You judge it'; }
-  if (r.kind !== 'none') p.append('  ' + (r.ms / 1000).toFixed(1) + ' s');
+  if (r.kind !== 'none') p.append('  ' + (r.score != null ? Math.round(r.score * 100) + '% match · ' : '') + (r.ms / 1000).toFixed(1) + ' s');
   if (r.kind === 'text') add('p', '“' + r.text + '”', 'big');
   if (r.kind === 'voice') { const a = add('audio'); a.controls = true; a.src = URL.createObjectURL(new Blob([bin], { type: r.mime })); }
   if (r.kind === 'photo') { const i = add('img', null, 'answer'); i.alt = 'Photo answer'; i.src = URL.createObjectURL(new Blob([bin], { type: r.mime })); }
