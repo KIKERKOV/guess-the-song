@@ -66,6 +66,17 @@ footer{max-width:520px;margin:24px auto 0;color:var(--muted);font-size:12px;text
 .preview-yt iframe{width:100%;height:100%}
 .nudge{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .nudge button{padding:9px 14px;font-size:14px}
+.reveal{font-size:18px;margin:6px 0 14px}
+.reveal b{color:var(--accent)}
+.result{border-top:1px solid var(--line);padding:12px 0}
+.result:first-child{border-top:0}
+.result .who{font-weight:700;margin-right:6px}
+.chal{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:10px 0;background:var(--bg2)}
+.chal h3{margin:0 0 4px;font-size:16px}
+.chal .meta{color:var(--muted);font-size:13px}
+.chal .empty{color:var(--muted);font-size:14px;padding:6px 0}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--accent);color:#1b1230;font-weight:700;padding:12px 18px;border-radius:999px;box-shadow:0 8px 30px #0008;z-index:10}
+details summary{cursor:pointer;margin-top:14px}
 </style>
 </head>
 <body>
@@ -129,7 +140,12 @@ footer{max-width:520px;margin:24px auto 0;color:var(--muted);font-size:12px;text
         <button id="cShare" type="button">Share…</button>
         <button id="cCopy" class="ghost" type="button">Copy link</button>
       </div>
-      <p class="muted small" style="margin-top:12px">When they answer, they’ll get a reply link to send back to you. Open it in <b>this browser on this device</b>: the key that unlocks their answer lives only here.</p>
+      <p id="madeNote" class="muted small" style="margin-top:12px">Their answer comes back to this page automatically, end-to-end encrypted. Keep it open or come back later <b>in this browser on this device</b>: the key that unlocks answers lives only here.</p>
+    </div>
+    <div id="mine" class="card hidden">
+      <h2>Your challenges</h2>
+      <p class="muted small">New answers appear here by themselves. Answers wait on our server, encrypted, for up to 7 days.</p>
+      <div id="mineList"></div>
     </div>
   </section>
 
@@ -166,12 +182,16 @@ footer{max-width:520px;margin:24px auto 0;color:var(--muted);font-size:12px;text
     <div id="p-done" class="card center hidden">
       <p class="big" id="dTitle">Answer locked in!</p>
       <p id="dSub" class="muted"></p>
-      <p>Send this reply link back to <span id="dTo">them</span>. Only they can open it.</p>
-      <div id="rLink" class="linkbox"></div>
-      <div class="row" style="margin-top:12px">
-        <button id="rShare" type="button">Send it back…</button>
-        <button id="rCopy" class="ghost" type="button">Copy link</button>
-      </div>
+      <p id="dReveal"></p>
+      <p id="dSent" class="badge n"></p>
+      <details id="dBackup">
+        <summary class="muted small">Didn’t reach <span id="dTo">them</span>? Send a reply link instead</summary>
+        <div id="rLink" class="linkbox" style="margin-top:8px"></div>
+        <div class="row" style="margin-top:12px">
+          <button id="rShare" type="button">Send it back…</button>
+          <button id="rCopy" class="ghost" type="button">Copy link</button>
+        </div>
+      </details>
     </div>
   </section>
 
@@ -185,7 +205,7 @@ footer{max-width:520px;margin:24px auto 0;color:var(--muted);font-size:12px;text
     <div class="row"><button id="newC" class="ghost" type="button">Make a new challenge</button></div>
   </section>
 
-  <div class="lock">🔒 <span>No accounts, no ads, no tracking by us. Answers travel only inside the links you share and are end-to-end encrypted, so only the challenge’s creator can open them. Song links are looked up by our helper server (which keeps no logs) and played through YouTube’s privacy-enhanced player, so YouTube sees that the video was played.</span></div>
+  <div class="lock">🔒 <span>No accounts, no ads, no tracking by us. Answers are end-to-end encrypted on your friend’s device, so only the challenge’s creator can open them; our server just holds the locked box for up to 7 days. Song links are looked up by our helper server (which keeps no logs) and played through YouTube’s privacy-enhanced player, so YouTube sees that the video was played.</span></div>
 </main>
 <footer>Guess the Song · prototype</footer>
 
@@ -252,13 +272,30 @@ const randId = () => b64u(crypto.getRandomValues(new Uint8Array(9)));
 
 // ---------- answer matching ----------
 const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/&/g,' and ').replace(/[^\p{L}\p{N}]+/gu,' ').replace(/\b(the|a)\b/g,' ').replace(/\s+/g,' ').trim();
+// Forgiving answer check: exact, contains the answer, or close enough (typos).
+function similar(a, b) {
+  if (!a || !b) return 0;
+  const m = a.length, n = b.length, d = Array.from({ length: m + 1 }, (_, i) => [i]);
+  for (let j = 1; j <= n; j++) d[0][j] = j;
+  for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++)
+    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  return 1 - d[m][n] / Math.max(m, n);
+}
+function judge(guess, answers) {
+  const g = norm(guess);
+  if (!g) return false;
+  const vs = [...answers];
+  if (answers.length >= 2) vs.push(answers[0] + ' ' + answers[1], answers[1] + ' ' + answers[0]);
+  return vs.map(norm).filter(Boolean).some(a => g === a || (a.length >= 4 && g.includes(a)) || similar(g, a) >= (a.length <= 5 ? 0.8 : 0.75));
+}
 const hashAns = async (salt, s) => b64u(new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(salt + '|' + norm(s))))).slice(0, 12);
 
 // ---------- local key store (creator's device only) ----------
 const store = {
   put(id, v) { try { localStorage.setItem('gts:' + id, JSON.stringify(v)); return true; } catch { return false; } },
   get(id) { try { return JSON.parse(localStorage.getItem('gts:' + id)); } catch { return null; } },
-  del(id) { try { localStorage.removeItem('gts:' + id); } catch {} }
+  del(id) { try { localStorage.removeItem('gts:' + id); } catch {} },
+  list() { const out = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('gts:')) { const v = this.get(k.slice(4)); if (v) out.push({ id: k.slice(4), ...v }); } } } catch {} return out.sort((a, b) => b.created - a.created); }
 };
 
 // ---------- audio recording ----------
@@ -405,15 +442,26 @@ async function makeChallenge() {
     const variants = new Set(answers);
     if (answers.length >= 2) { variants.add(answers[0] + ' ' + answers[1]); variants.add(answers[1] + ' ' + answers[0]); }
     const ah = await Promise.all([...variants].map(a => hashAns(salt, a)));
-    const meta = { v: usingLink ? 2 : 1, id, pub: b64u(pub), hint: $('hint').value.trim().slice(0, 120), from: $('from').value.trim().slice(0, 40), salt, ah };
+    const meta = { v: usingLink ? 2 : 1, id, pub: b64u(pub), hint: $('hint').value.trim().slice(0, 120), from: $('from').value.trim().slice(0, 40), salt, ah, ans: answers };
+    // Private inbox so answers come back automatically. The server only ever sees ciphertext.
+    const token = randId() + randId();
+    if (API) {
+      try {
+        const tokenHash = b64u(new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(token))));
+        const r = await fetch(API + '/inbox', { method: 'POST', credentials: 'omit', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id, tokenHash }) });
+        if (r.ok) meta.ib = 1;
+      } catch {}
+    }
     if (usingLink) meta.yt = { v: found.videoId, s: found.start, e: found.end }; else meta.mime = clip.type;
     const payload = b64u(await deflate(pack(meta, clip ? await blobU8(clip) : undefined)));
-    if (!store.put(id, { priv, answers, created: Date.now() })) throw new Error('storage');
+    if (!store.put(id, { priv, answers, created: Date.now(), token: meta.ib ? token : null })) throw new Error('storage');
     const url = baseURL() + '#c=' + payload;
     $('cLink').textContent = url;
     $('cShare').onclick = () => share(url, (meta.from ? meta.from + ' challenges you' : 'You’re challenged') + ': guess the song in 10 seconds! 🎵');
     $('cCopy').onclick = () => copy(url, $('cCopy'));
+    $('madeNote').innerHTML = meta.ib ? $('madeNote').innerHTML : 'Automatic results are unavailable right now, so your friend will get a reply link to send back. Open it <b>in this browser on this device</b>.';
     show('made'); $('made').scrollIntoView({ behavior: 'smooth' });
+    refreshMine();
   } catch (e) {
     err.textContent = e.message === 'storage' ? 'This browser blocked local storage (private mode?), so replies could not be unlocked here. Try a normal window.' : 'Something went wrong preparing the clip: ' + e.message;
   } finally { btn.disabled = false; btn.textContent = 'Create challenge link'; }
@@ -494,7 +542,7 @@ function runAnswer(m, mic) {
   const finish = async (kind, data, late = false) => {
     const ms = Math.min(elapsed(), ANSWER_SECONDS * 1000);
     let correct = null;
-    if (kind === 'text') correct = m.ah.includes(await hashAns(m.salt, data));
+    if (kind === 'text') correct = m.ans ? judge(data, m.ans) : m.ah.includes(await hashAns(m.salt, data));
     if (mic) mic.getTracks().forEach(x => x.stop());
     await sendReply(m, { kind, ms, late, correct, text: kind === 'text' ? data.slice(0, 200) : '', mime: data instanceof Blob ? data.type : '' }, data instanceof Blob ? await blobU8(data) : undefined);
   };
@@ -534,47 +582,128 @@ async function sendReply(m, info, bin) {
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: enc.encode(m.id) }, key, pack(info, bin)));
   const ephPub = new Uint8Array(await crypto.subtle.exportKey('raw', eph.publicKey));
-  const url = baseURL() + '#r=' + [m.id, b64u(ephPub), b64u(iv), b64u(ct)].join('.');
+  const frag = [m.id, b64u(ephPub), b64u(iv), b64u(ct)].join('.');
+  const url = baseURL() + '#r=' + frag;
   show('p-answer', false); show('p-done');
-  const titles = { text: info.correct ? 'Correct! 🎉' : 'Answer locked in!', voice: 'Voice answer locked in! 🎤', photo: info.late ? 'Photo sent… a bit late ⏰' : 'Photo answer locked in! 📷', none: 'Time’s up! ⏰' };
+  const titles = { text: info.correct ? 'Correct! 🎉' : (m.ans ? 'Wrong ✗' : 'Answer locked in!'), voice: 'Voice answer locked in! 🎤', photo: info.late ? 'Photo sent… a bit late ⏰' : 'Photo answer locked in! 📷', none: 'Time’s up! ⏰' };
   $('dTitle').textContent = titles[info.kind];
-  $('dSub').textContent = info.kind === 'none' ? 'No answer this time, but you can still let them know.' : 'Answered in ' + (info.ms / 1000).toFixed(1) + ' s' + (info.kind === 'text' && !info.correct ? ' · they’ll judge it' : '');
+  $('dTitle').style.color = info.correct ? 'var(--ok)' : (info.kind === 'text' && m.ans) || info.kind === 'none' ? 'var(--bad)' : '';
+  $('dSub').textContent = info.kind === 'none' ? 'No answer this time.' : 'Answered in ' + (info.ms / 1000).toFixed(1) + ' s' + (info.kind === 'voice' || info.kind === 'photo' ? ' · ' + (m.from || 'they') + ' will judge it' : '');
+  if (m.ans) { const rv = $('dReveal'); rv.className = 'reveal'; rv.textContent = 'It was '; const b = document.createElement('b'); b.textContent = m.ans.join(' – '); rv.appendChild(b); }
   $('dTo').textContent = m.from || 'them';
+  // Deliver automatically through the encrypted inbox; the reply link stays as a backup.
+  $('dSent').textContent = '';
+  if (m.ib && API) {
+    $('dSent').textContent = 'Sending to ' + (m.from || 'them') + '…';
+    try {
+      const r = await fetch(API + '/inbox/' + m.id, { method: 'POST', credentials: 'omit', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ reply: frag }) });
+      if (!r.ok) throw new Error();
+      $('dSent').className = 'badge ok'; $('dSent').textContent = 'Sent to ' + (m.from || 'them') + ' automatically ✓';
+    } catch { $('dSent').className = 'badge bad'; $('dSent').textContent = 'Couldn’t send automatically: use the reply link below'; $('dBackup').open = true; }
+  } else { $('dSent').className = 'hidden'; $('dBackup').open = true; }
   $('rLink').textContent = url;
   $('rShare').onclick = () => share(url, (info.name || 'Someone') + ' answered your Guess the Song challenge 🎵');
   $('rCopy').onclick = () => copy(url, $('rCopy'));
 }
 
 // =================== REPLY ===================
+// Decrypt a reply ("id.ephPub.iv.ct") with the private key stored on this device.
+async function openReply(frag) {
+  const [id, ephS, ivS, ctS] = frag.split('.');
+  const saved = id && store.get(id);
+  if (!saved) throw Object.assign(new Error('nokey'), { id });
+  const priv = await crypto.subtle.importKey('jwk', saved.priv, { name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveKey']);
+  const ephPub = await crypto.subtle.importKey('raw', unb64u(ephS), { name: 'ECDH', namedCurve: 'P-256' }, false, []);
+  const key = await crypto.subtle.deriveKey({ name: 'ECDH', public: ephPub }, priv, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+  const pt = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64u(ivS), additionalData: enc.encode(id) }, key, unb64u(ctS)));
+  const { meta: r, bin } = unpack(pt);
+  return { id, r, bin, saved };
+}
+
+function renderResult(el, r, bin) {
+  const wrap = document.createElement('div'); wrap.className = 'result';
+  const add = (tag, text, cls, parent = wrap) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; parent.appendChild(e); return e; };
+  const p = add('p');
+  add('span', r.name || 'Someone', 'who', p);
+  const badge = add('span', '', 'badge', p);
+  if (r.kind === 'none') { badge.classList.add('bad'); badge.textContent = 'No answer in time'; }
+  else if (r.kind === 'text') { badge.classList.add(r.correct ? 'ok' : 'bad'); badge.textContent = r.correct ? 'Correct ✓' : 'Wrong ✗'; }
+  else { badge.classList.add(r.late ? 'bad' : 'n'); badge.textContent = r.late ? 'After the buzzer' : 'You judge it'; }
+  if (r.kind !== 'none') p.append('  ' + (r.ms / 1000).toFixed(1) + ' s');
+  if (r.kind === 'text') add('p', '“' + r.text + '”', 'big');
+  if (r.kind === 'voice') { const a = add('audio'); a.controls = true; a.src = URL.createObjectURL(new Blob([bin], { type: r.mime })); }
+  if (r.kind === 'photo') { const i = add('img', null, 'answer'); i.alt = 'Photo answer'; i.src = URL.createObjectURL(new Blob([bin], { type: r.mime })); }
+  el.appendChild(wrap);
+}
+
 async function initReply(frag) {
   show('v-reply');
   $('newC').onclick = () => { location.hash = ''; location.reload(); };
   const body = $('rBody'), err = $('rErr');
-  const [id, ephS, ivS, ctS] = frag.split('.');
-  const saved = id && store.get(id);
-  if (!saved) { $('rTitle').textContent = 'Can’t unlock this reply here'; err.textContent = 'Only the device and browser that created this challenge can open the answer. Open the link there.'; return; }
   try {
-    const priv = await crypto.subtle.importKey('jwk', saved.priv, { name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveKey']);
-    const ephPub = await crypto.subtle.importKey('raw', unb64u(ephS), { name: 'ECDH', namedCurve: 'P-256' }, false, []);
-    const key = await crypto.subtle.deriveKey({ name: 'ECDH', public: ephPub }, priv, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
-    const pt = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64u(ivS), additionalData: enc.encode(id) }, key, unb64u(ctS)));
-    const { meta: r, bin } = unpack(pt);
+    const { id, r, bin, saved } = await openReply(frag);
     $('rTitle').textContent = (r.name || 'Your friend') + ' answered!';
-    const add = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; body.appendChild(e); return e; };
-    const p = add('p');
-    const badge = document.createElement('span');
-    if (r.kind === 'none') { badge.className = 'badge bad'; badge.textContent = 'No answer in time'; }
-    else if (r.kind === 'text') { badge.className = 'badge ' + (r.correct ? 'ok' : 'n'); badge.textContent = r.correct ? 'Correct ✓' : 'Not an exact match: you judge'; }
-    else { badge.className = 'badge ' + (r.late ? 'bad' : 'n'); badge.textContent = r.late ? 'Arrived after the buzzer' : 'You judge it'; }
-    p.appendChild(badge);
-    if (r.kind !== 'none') p.append('  answered in ' + (r.ms / 1000).toFixed(1) + ' s');
-    if (r.kind === 'text') add('p', '“' + r.text + '”', 'big');
-    if (r.kind === 'voice') { const a = add('audio'); a.controls = true; a.src = URL.createObjectURL(new Blob([bin], { type: r.mime })); }
-    if (r.kind === 'photo') { const i = add('img', null, 'answer'); i.alt = 'Photo answer'; i.src = URL.createObjectURL(new Blob([bin], { type: r.mime })); }
-    add('p', 'Correct answer: ' + saved.answers.join(' / '), 'muted');
-    const del = add('button', 'Forget this challenge on this device'); del.className = 'ghost'; del.type = 'button';
+    renderResult(body, r, bin);
+    const c = document.createElement('p'); c.className = 'muted'; c.textContent = 'Correct answer: ' + saved.answers.join(' / '); body.appendChild(c);
+    const del = document.createElement('button'); del.textContent = 'Forget this challenge on this device'; del.className = 'ghost'; del.type = 'button'; body.appendChild(del);
     del.onclick = () => { store.del(id); del.textContent = 'Forgotten. Later replies can’t be opened.'; del.disabled = true; };
-  } catch { $('rTitle').textContent = 'Can’t unlock this reply'; err.textContent = 'The link is incomplete or was changed on the way. Ask them to send it again.'; }
+  } catch (e) {
+    if (e.message === 'nokey') { $('rTitle').textContent = 'Can’t unlock this reply here'; err.textContent = 'Only the device and browser that created this challenge can open the answer. Open the link there.'; }
+    else { $('rTitle').textContent = 'Can’t unlock this reply'; err.textContent = 'The link is incomplete or was changed on the way. Ask them to send it again.'; }
+  }
+}
+
+// =================== YOUR CHALLENGES (live results) ===================
+const seen = new Set();
+let firstLoad = true, polling = null;
+function toast(msg) {
+  const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t);
+  setTimeout(() => t.remove(), 4000);
+}
+async function refreshMine() {
+  const list = store.list().filter(c => c.token).slice(0, 12);
+  show('mine', list.length > 0);
+  if (!list.length || !API) return;
+  const box = $('mineList');
+  let fresh = 0;
+  for (const c of list) {
+    let card = document.getElementById('chal-' + c.id);
+    if (!card) {
+      card = document.createElement('div'); card.className = 'chal'; card.id = 'chal-' + c.id;
+      const h = document.createElement('h3'); h.textContent = c.answers.join(' – '); card.appendChild(h);
+      const meta = document.createElement('div'); meta.className = 'meta'; meta.textContent = 'Created ' + new Date(c.created).toLocaleString(); card.appendChild(meta);
+      const res = document.createElement('div'); res.className = 'results'; card.appendChild(res);
+      const empty = document.createElement('div'); empty.className = 'empty'; empty.textContent = 'Waiting for answers…'; res.appendChild(empty);
+      const del = document.createElement('button'); del.className = 'ghost'; del.type = 'button'; del.textContent = 'Delete'; del.style.cssText = 'padding:7px 12px;font-size:13px;margin-top:6px';
+      del.onclick = async () => { try { await fetch(API + '/inbox/' + c.id, { method: 'DELETE', credentials: 'omit', headers: { 'x-inbox-token': c.token } }); } catch {} store.del(c.id); card.remove(); if (!store.list().some(x => x.token)) show('mine', false); };
+      card.appendChild(del);
+      box.appendChild(card);
+    }
+    try {
+      const r = await fetch(API + '/inbox/' + c.id, { credentials: 'omit', headers: { 'x-inbox-token': c.token } });
+      if (r.status === 404) { card.querySelector('.empty') && (card.querySelector('.empty').textContent = 'Expired: answers are kept for 7 days.'); continue; }
+      if (!r.ok) continue;
+      const { replies } = await r.json();
+      for (const { reply } of replies) {
+        if (seen.has(reply)) continue;
+        seen.add(reply);
+        try {
+          const { r: res, bin } = await openReply(reply);
+          card.querySelector('.empty')?.remove();
+          renderResult(card.querySelector('.results'), res, bin);
+          if (!firstLoad) { fresh++; toast((res.name || 'Someone') + (res.kind === 'text' ? (res.correct ? ' got it right! 🎉' : ' guessed wrong ✗') : ' answered!')); }
+        } catch {}
+      }
+    } catch {}
+  }
+  firstLoad = false;
+  if (fresh && document.hidden) document.title = '(' + fresh + ') New answer · Guess the Song';
+}
+function startPolling() {
+  refreshMine();
+  clearInterval(polling);
+  polling = setInterval(() => { if (!document.hidden) refreshMine(); }, 10000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { document.title = 'Guess the Song'; refreshMine(); } });
 }
 
 // =================== ROUTER ===================
@@ -584,7 +713,7 @@ function route() {
   if (!('CompressionStream' in window) || !crypto.subtle) { document.getElementById('app').insertAdjacentHTML('beforeend', '<div class="card err">This browser is too old for Guess the Song. Please update it.</div>'); return; }
   if (h.startsWith('c=')) initPlay(h.slice(2));
   else if (h.startsWith('r=')) initReply(h.slice(2));
-  else initCreate();
+  else { initCreate(); startPolling(); }
 }
 window.addEventListener('hashchange', () => location.reload());
 route();

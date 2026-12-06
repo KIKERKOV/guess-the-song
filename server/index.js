@@ -2,6 +2,7 @@
 // One job: turn a music link into { song, artist, YouTube video } so the game can play its first 10 seconds.
 // Privacy: no database, no request logging, no cookies; responses are not stored.
 import http from 'node:http';
+import { createInbox } from './inbox.js';
 import { extractJSON, parseTitle, firstSearchResult, youtubeId, parseSpotifyEmbed, spotifyTrack, parseGeneric } from './lib.js';
 
 const PORT = process.env.PORT || 3000;
@@ -76,29 +77,57 @@ async function resolve(link) {
 // Tiny in-memory rate limit (per IP, per minute). Nothing is written anywhere.
 const hits = new Map();
 setInterval(() => hits.clear(), 60_000).unref();
+const inbox = createInbox();
+setInterval(() => inbox.sweep(), 3600_000).unref();
+
+function readBody(req, max) {
+  return new Promise((res, rej) => {
+    let size = 0; const chunks = [];
+    req.on('data', c => { size += c.length; if (size > max) { rej(Object.assign(new Error('too big'), { status: 413 })); req.destroy(); } else chunks.push(c); });
+    req.on('end', () => { try { res(JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}')); } catch { rej(Object.assign(new Error('bad json'), { status: 400 })); } });
+    req.on('error', rej);
+  });
+}
 
 http.createServer(async (req, res) => {
   const origin = req.headers.origin || '';
   const allow = ALLOWED.includes('*') || ALLOWED.includes(origin);
   res.setHeader('Vary', 'Origin');
   if (allow) res.setHeader('Access-Control-Allow-Origin', origin || '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'content-type, x-inbox-token');
+  res.setHeader('Access-Control-Max-Age', '600');
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('Referrer-Policy', 'no-referrer');
   if (req.method === 'OPTIONS') { res.writeHead(204).end(); return; }
 
   const url = new URL(req.url, 'http://x');
-  const send = (code, body) => { res.writeHead(code, { 'content-type': 'application/json; charset=utf-8' }); res.end(JSON.stringify(body)); };
+  const send = (code, body) => { res.writeHead(code, { 'content-type': 'application/json; charset=utf-8' }); res.end(JSON.stringify(typeof body === 'string' ? (code < 300 ? { ok: true } : { error: body }) : body)); };
   if (url.pathname === '/health') return send(200, { ok: true });
-  if (url.pathname !== '/resolve' || req.method !== 'GET') return send(404, { error: 'not found' });
   if (origin && !allow) return send(403, { error: 'origin not allowed' });
 
   const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
   const n = (hits.get(ip) || 0) + 1; hits.set(ip, n);
-  if (n > 30) return send(429, { error: 'too many requests, wait a minute' });
+  if (n > 120) return send(429, { error: 'too many requests, wait a minute' });
 
-  const link = url.searchParams.get('url');
-  if (!link || link.length > 2000) return send(400, { error: 'missing url' });
-  try { send(200, await resolve(link)); }
-  catch (e) { send(e.status || 500, { error: e.status ? e.message : 'something went wrong reading that link' }); }
+  try {
+    if (url.pathname === '/resolve' && req.method === 'GET') {
+      if (n > 30) return send(429, { error: 'too many lookups, wait a minute' });
+      const link = url.searchParams.get('url');
+      if (!link || link.length > 2000) return send(400, { error: 'missing url' });
+      return send(200, await resolve(link));
+    }
+    // Inbox: POST /inbox {id, tokenHash} · POST /inbox/:id {reply} · GET|DELETE /inbox/:id (x-inbox-token)
+    const m = url.pathname.match(/^\/inbox(?:\/([A-Za-z0-9_-]{8,32}))?$/);
+    if (m) {
+      const id = m[1];
+      if (!id && req.method === 'POST') { const b = await readBody(req, 2_000); return send(...inbox.register(b.id, b.tokenHash)); }
+      if (id && req.method === 'POST') { const b = await readBody(req, 200_000); return send(...inbox.post(id, b.reply)); }
+      if (id && req.method === 'GET') return send(...inbox.read(id, req.headers['x-inbox-token']));
+      if (id && req.method === 'DELETE') return send(...inbox.read(id, req.headers['x-inbox-token'], { clear: true }));
+    }
+    return send(404, { error: 'not found' });
+  } catch (e) {
+    send(e.status || 500, { error: e.status ? e.message : 'something went wrong' });
+  }
 }).listen(PORT, () => console.log('guess-the-song server ready')); // the only log line
