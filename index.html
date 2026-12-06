@@ -9,93 +9,119 @@
 <meta name="gts-api" content="https://guess-the-song-production-1057e8ed.up.railway.app">
 <title>Guess the Song</title>
 <style>
-:root{--bg:#120d1f;--bg2:#1d1533;--card:#241a40;--line:#3a2d63;--text:#f4efff;--muted:#a99cc9;--accent:#ffcc33;--accent2:#ff4f8b;--ok:#3ddc97;--bad:#ff5c5c;--r:18px}
-*{box-sizing:border-box}
+/* Mobile-first: base styles target phones; wider screens only get more breathing room. */
+:root{--bg:#120d1f;--bg2:#1d1533;--card:#241a40;--line:#3a2d63;--text:#f4efff;--muted:#a99cc9;--accent:#ffcc33;--accent2:#ff4f8b;--ok:#3ddc97;--bad:#ff5c5c;--r:20px;--tap:52px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0}
-body{background:radial-gradient(1200px 600px at 50% -10%,#3b1f6b 0,var(--bg) 60%) fixed,var(--bg);color:var(--text);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh;padding:24px 16px 48px}
-main{max-width:520px;margin:0 auto}
-h1{font-size:30px;line-height:1.1;margin:8px 0 4px;letter-spacing:-.02em}
+html{-webkit-text-size-adjust:100%}
+body{background:radial-gradient(900px 500px at 50% -10%,#3b1f6b 0,var(--bg) 60%) fixed,var(--bg);color:var(--text);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh;min-height:100dvh;padding:calc(12px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}
+main{max-width:480px;margin:0 auto}
+header.top{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:4px 0 2px}
+h1{font-size:24px;line-height:1.1;margin:0;letter-spacing:-.02em}
 h1 span{color:var(--accent)}
-h2{font-size:20px;margin:0 0 12px}
-p{margin:0 0 12px}
+.tag{color:var(--muted);font-size:14px;margin:4px 0 0}
+h2{font-size:18px;margin:0 0 10px}
+p{margin:0 0 10px}
 .muted{color:var(--muted)}
 .small{font-size:13px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px;margin:16px 0}
-label{display:block;font-weight:600;margin:14px 0 6px}
-input[type=text],input[type=number]{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);color:var(--text);font:inherit}
-input[type=range]{width:100%}
-button,.btn{appearance:none;border:0;border-radius:999px;padding:13px 20px;font:600 16px/1 inherit;font-family:inherit;cursor:pointer;background:var(--accent);color:#1b1230;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin:14px 0}
+label{display:block;font-weight:600;font-size:15px;margin:14px 0 6px}
+input[type=text],input[type=number]{width:100%;min-height:var(--tap);padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--bg2);color:var(--text);font:inherit;font-size:16px}
+input[type=text]:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
+input[type=file]{width:100%;font-size:15px;color:var(--muted)}
+input[type=range]{width:100%;height:32px}
+button,.btn{appearance:none;border:0;border-radius:16px;min-height:var(--tap);padding:0 20px;font-family:inherit;font-weight:600;font-size:17px;line-height:1.1;cursor:pointer;background:var(--accent);color:#1b1230;display:inline-flex;align-items:center;justify-content:center;gap:8px;touch-action:manipulation;user-select:none;transition:transform .08s}
+button:active{transform:scale(.97)}
 button.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
 button.pink{background:var(--accent2);color:#fff}
-button:disabled{opacity:.45;cursor:not-allowed}
-.row{display:flex;gap:10px;flex-wrap:wrap}
-.row>*{flex:1 1 auto}
-.tabs{display:flex;gap:8px;margin:6px 0 10px}
-.tabs button{flex:1;background:var(--bg2);color:var(--muted);border:1px solid var(--line)}
-.tabs button.on{background:var(--accent);color:#1b1230;border-color:var(--accent)}
+button:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.block{width:100%}
+.row{display:flex;gap:10px}
+.row>*{flex:1 1 0;min-width:0}
+.stack{display:grid;gap:10px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:4px;margin:4px 0 12px}
+.seg button{min-height:44px;padding:0 6px;font-size:15px;border-radius:12px;background:transparent;color:var(--muted)}
+.seg button.on{background:var(--accent);color:#1b1230}
 .hidden{display:none!important}
-.linkbox{word-break:break-all;font:12px/1.4 ui-monospace,monospace;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px;max-height:90px;overflow:auto;color:var(--muted)}
+.linkbox{word-break:break-all;font:12px/1.4 ui-monospace,monospace;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px;max-height:90px;overflow:auto;color:var(--muted);margin-top:8px}
 .big{font-size:22px;font-weight:700}
 .center{text-align:center}
-.ring{position:relative;width:200px;height:200px;margin:10px auto}
-.ring svg{transform:rotate(-90deg)}
-.ring .num{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:64px;font-weight:800}
-.ring.urgent .num{color:var(--bad)}
+/* Sticky main action within thumb reach */
+.sticky{position:sticky;bottom:0;z-index:5;margin:0 -16px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(to top,var(--bg) 70%,transparent)}
+/* Play screens fill the phone screen */
+.screen{min-height:calc(100dvh - 120px);display:flex;flex-direction:column;justify-content:center}
+.screen .grow{flex:1}
+.ring{position:relative;width:150px;height:150px;margin:4px auto 14px}
+.ring svg{transform:rotate(-90deg);width:150px;height:150px}
+.ring .num{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:52px;font-weight:800}
+.ring.urgent .num{color:var(--bad);animation:beat .5s ease-in-out infinite alternate}
+@keyframes beat{to{transform:scale(1.12)}}
 .pulse{width:140px;height:140px;border-radius:50%;margin:24px auto;background:radial-gradient(circle,var(--accent2),#7a2bff);animation:pulse .6s ease-in-out infinite alternate;display:flex;align-items:center;justify-content:center;font-size:48px}
 @keyframes pulse{from{transform:scale(.9);box-shadow:0 0 0 0 #ff4f8b66}to{transform:scale(1.05);box-shadow:0 0 0 24px #ff4f8b00}}
 .answers{display:grid;gap:10px}
+.answers input[type=text]{font-size:18px;min-height:56px}
 .rec{background:var(--bad);color:#fff}
 .rec.live{animation:blink .8s infinite}
 @keyframes blink{50%{opacity:.6}}
-.badge{display:inline-block;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:700}
+.badge{display:inline-block;padding:5px 11px;border-radius:999px;font-size:13px;font-weight:700}
 .badge.ok{background:#3ddc9722;color:var(--ok)}
 .badge.bad{background:#ff5c5c22;color:var(--bad)}
 .badge.n{background:#ffffff14;color:var(--muted)}
 img.answer{max-width:100%;border-radius:12px;display:block;margin:8px 0}
 audio{width:100%;margin:8px 0}
-.lock{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--muted);margin-top:18px}
-footer{max-width:520px;margin:24px auto 0;color:var(--muted);font-size:12px;text-align:center}
+.lock{display:flex;gap:8px;align-items:flex-start;font-size:12px;color:var(--muted);margin-top:18px;line-height:1.5}
+footer{max-width:480px;margin:16px auto 0;color:var(--muted);font-size:12px;text-align:center}
 .err{color:var(--bad);font-size:14px;margin-top:8px}
-.stage{position:relative;width:200px;height:200px;margin:8px auto 16px;border-radius:50%;overflow:hidden}
+.stage{position:relative;width:200px;height:200px;margin:4px auto 16px;border-radius:50%;overflow:hidden}
 .stage .cover{position:absolute;inset:0;z-index:2;border-radius:50%;background:radial-gradient(circle,var(--accent2),#7a2bff);display:flex;align-items:center;justify-content:center;font-size:56px}
 .stage.playing .cover{animation:pulse .6s ease-in-out infinite alternate}
 .stage iframe{position:absolute;inset:0;width:200px;height:200px}
 .found{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:12px 0;font-size:15px}
 .found b{color:var(--muted);font-weight:600}
-.preview-yt{width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#000;margin:10px 0}
+.preview-yt{width:100%;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000;margin:10px 0}
 .preview-yt iframe{width:100%;height:100%}
-.nudge{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.nudge button{padding:9px 14px;font-size:14px}
-.reveal{font-size:18px;margin:6px 0 14px}
+.nudge{display:grid;grid-template-columns:1fr 1.6fr 1fr;gap:8px}
+.nudge button{padding:0 8px;font-size:15px}
+.reveal{font-size:19px;margin:6px 0 14px}
 .reveal b{color:var(--accent)}
+.result-emoji{font-size:64px;line-height:1;margin:8px 0}
 .result{border-top:1px solid var(--line);padding:12px 0}
 .result:first-child{border-top:0}
 .result .who{font-weight:700;margin-right:6px}
-.chal{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:10px 0;background:var(--bg2)}
+.chal{border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:10px 0;background:var(--bg2)}
 .chal h3{margin:0 0 4px;font-size:16px}
 .chal .meta{color:var(--muted);font-size:13px}
 .chal .empty{color:var(--muted);font-size:14px;padding:6px 0}
-.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--accent);color:#1b1230;font-weight:700;padding:12px 18px;border-radius:999px;box-shadow:0 8px 30px #0008;z-index:10}
-details summary{cursor:pointer;margin-top:14px}
+.toast{position:fixed;left:16px;right:16px;bottom:calc(20px + env(safe-area-inset-bottom));margin:0 auto;max-width:440px;text-align:center;background:var(--accent);color:#1b1230;font-weight:700;padding:14px 18px;border-radius:16px;box-shadow:0 8px 30px #0008;z-index:10;animation:up .25s ease-out}
+@keyframes up{from{transform:translateY(20px);opacity:0}}
+details summary{cursor:pointer;margin-top:14px;padding:10px 0;text-align:center;list-style:none}
+details summary::-webkit-details-marker{display:none}
+@media (min-width:640px){
+  body{padding-top:32px}
+  h1{font-size:30px}
+  .card{padding:20px}
+  .sticky{position:static;background:none;margin:0;padding:0}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <main id="app">
-  <h1>🎵 Guess the <span>Song</span></h1>
-  <p class="muted">Send a friend a clip. They get 10 seconds to answer by typing, voice or photo.</p>
+  <header class="top"><h1>🎵 Guess the <span>Song</span></h1></header>
+  <p class="tag">Send a friend a song. They get 10 seconds to name it.</p>
 
   <!-- CREATE -->
   <section id="v-create" class="hidden">
     <div class="card">
       <h2>1 · Pick a clip</h2>
-      <div class="tabs">
-        <button id="tab-link" class="on" type="button">Paste a link</button>
-        <button id="tab-file" type="button">Upload</button>
-        <button id="tab-mic" type="button">Hum it</button>
+      <div class="seg" role="tablist">
+        <button id="tab-link" class="on" type="button">🔗 Link</button>
+        <button id="tab-file" type="button">⬆️ Upload</button>
+        <button id="tab-mic" type="button">🎤 Hum</button>
       </div>
       <div id="src-link">
-        <p class="muted small">YouTube, YouTube Music, Spotify, SoundCloud, Apple Music, Deezer… Your friend hears the first 10 seconds and has to name it. The answer fills in automatically.</p>
-        <div class="row"><input id="link" type="text" inputmode="url" placeholder="https://open.spotify.com/track/…" autocomplete="off"><button id="findBtn" type="button" style="flex:0 0 auto">Find song</button></div>
+        <p class="muted small">YouTube, YouTube Music, Spotify, SoundCloud, Apple Music, Deezer… Your friend hears the first 10 seconds. The answer fills in by itself.</p>
+        <div class="stack"><input id="link" type="text" inputmode="url" enterkeyhint="search" placeholder="Paste a YouTube or Spotify link" autocomplete="off" autocapitalize="off" spellcheck="false"><button id="findBtn" class="ghost block" type="button">Find song</button></div>
         <div id="linkErr" class="err"></div>
         <div id="foundBox" class="hidden">
           <div class="found"><b>Song</b><span id="fSong"></span><b>Artist</b><span id="fArtist"></span><b>Clip</b><span id="fClip"></span></div>
@@ -111,35 +137,33 @@ details summary{cursor:pointer;margin-top:14px}
           <input id="start" type="range" min="0" max="0" step="0.1" value="0">
           <label>Clip length <span id="lenLbl">4</span> s</label>
           <input id="len" type="range" min="2" max="6" step="1" value="4">
-          <button id="playSlice" class="ghost" type="button">▶ Preview this slice</button>
+          <button id="playSlice" class="ghost block" type="button" style="margin-top:10px">▶ Preview this slice</button>
         </div>
       </div>
       <div id="src-mic" class="hidden">
         <p class="muted small">Hum, whistle or play the tune into your mic. Up to 6 seconds.</p>
-        <button id="recClip" class="rec" type="button">● Record</button>
+        <button id="recClip" class="rec block" type="button">● Record</button>
         <audio id="micPreview" controls class="hidden"></audio>
       </div>
     </div>
     <div class="card">
       <h2>2 · The answer</h2>
       <label for="answer">Correct answer(s)</label>
-      <input id="answer" type="text" placeholder="e.g. Bohemian Rhapsody / Queen">
-      <p class="muted small">Filled in automatically from the link; edit it if needed. Separate alternatives with “/”: typing any one of them counts as correct. The answer stays on this device only.</p>
+      <input id="answer" type="text" placeholder="e.g. Bohemian Rhapsody / Queen" autocomplete="off">
+      <p class="muted small">Filled in from the link; edit it if needed. Put “/” between alternatives: any one of them counts, and small typos are fine. Your friend sees it after they guess.</p>
       <label for="hint">Hint for your friend (optional)</label>
       <input id="hint" type="text" placeholder="e.g. 70s rock, name the song">
       <label for="from">Your name (optional)</label>
-      <input id="from" type="text" placeholder="Ivan">
+      <input id="from" type="text" placeholder="Ivan" autocomplete="nickname">
     </div>
-    <button id="make" style="width:100%">Create challenge link</button>
-    <div id="makeErr" class="err"></div>
+    <div class="sticky"><button id="make" class="block">Create challenge</button><div id="makeErr" class="err"></div></div>
     <div id="made" class="card hidden">
       <h2>Your challenge is ready 🎉</h2>
-      <p>Send this link to a friend:</p>
-      <div id="cLink" class="linkbox"></div>
-      <div class="row" style="margin-top:12px">
-        <button id="cShare" type="button">Share…</button>
-        <button id="cCopy" class="ghost" type="button">Copy link</button>
+      <div class="stack">
+        <button id="cShare" class="block" type="button">📤 Send to a friend</button>
+        <button id="cCopy" class="ghost block" type="button">Copy link</button>
       </div>
+      <details><summary class="muted small">Show link</summary><div id="cLink" class="linkbox"></div></details>
       <p id="madeNote" class="muted small" style="margin-top:12px">Their answer comes back to this page automatically, end-to-end encrypted. Keep it open or come back later <b>in this browser on this device</b>: the key that unlocks answers lives only here.</p>
     </div>
     <div id="mine" class="card hidden">
@@ -151,27 +175,27 @@ details summary{cursor:pointer;margin-top:14px}
 
   <!-- PLAY -->
   <section id="v-play" class="hidden">
-    <div id="p-intro" class="card center">
+    <div id="p-intro" class="card center screen">
       <p class="big" id="pFrom">You’ve been challenged!</p>
       <p id="pHint" class="muted"></p>
       <div id="stage" class="stage hidden"><div id="ytPlayer"></div><div class="cover">🎧</div></div>
-      <p>A short clip will play once. When it ends you have <b>10 seconds</b> to type the answer, say it, or snap a photo of it.</p>
+      <p>The clip plays once. Then you have <b>10 seconds</b> to type it, say it, or snap a photo.</p>
       <label for="pName" style="text-align:left">Your name</label>
-      <input id="pName" type="text" placeholder="So they know who answered">
-      <p class="muted small" style="margin-top:10px">We’ll ask for your microphone first so the clock isn’t wasted. You can say no and type instead.</p>
-      <button id="ready" style="width:100%;margin-top:6px">I’m ready</button>
-      <button id="playNow" class="pink hidden" style="width:100%;margin-top:6px">▶ Play the clip</button>
+      <input id="pName" type="text" placeholder="So they know who answered" autocomplete="nickname" enterkeyhint="done">
+      <p class="muted small" style="margin-top:10px">We ask for your mic first so the clock isn’t wasted. You can say no and type instead.</p>
+      <button id="ready" class="block" style="margin-top:6px">I’m ready</button>
+      <button id="playNow" class="pink block hidden" style="margin-top:6px;min-height:64px;font-size:20px">▶ Play the clip</button>
       <div id="pErr" class="err"></div>
     </div>
     <div id="p-count" class="card center hidden"><div class="ring"><div class="num" id="countNum">3</div></div><p class="muted">Get ready…</p></div>
     <div id="p-listen" class="card center hidden"><div class="pulse">🎧</div><p class="big">Listen…</p></div>
     <div id="p-answer" class="card hidden">
       <div class="ring" id="ring">
-        <svg width="200" height="200"><circle cx="100" cy="100" r="88" stroke="#3a2d63" stroke-width="14" fill="none"/><circle id="arc" cx="100" cy="100" r="88" stroke="#ffcc33" stroke-width="14" fill="none" stroke-linecap="round" stroke-dasharray="553" stroke-dashoffset="0"/></svg>
+        <svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="88" stroke="#3a2d63" stroke-width="14" fill="none"/><circle id="arc" cx="100" cy="100" r="88" stroke="#ffcc33" stroke-width="14" fill="none" stroke-linecap="round" stroke-dasharray="553" stroke-dashoffset="0"/></svg>
         <div class="num" id="timeNum">10</div>
       </div>
       <div class="answers">
-        <div class="row"><input id="aText" type="text" placeholder="Type the song or artist" autocomplete="off" enterkeyhint="send"><button id="aSend" type="button" style="flex:0 0 auto">Send</button></div>
+        <div class="row"><input id="aText" type="text" placeholder="Song or artist…" autocomplete="off" autocorrect="off" enterkeyhint="send" style="flex:1 1 auto"><button id="aSend" type="button" style="flex:0 0 auto;min-height:56px">Send</button></div>
         <div class="row">
           <button id="aVoice" class="rec" type="button">🎤 Say it</button>
           <button id="aPhoto" class="pink" type="button">📷 Photo</button>
@@ -180,6 +204,7 @@ details summary{cursor:pointer;margin-top:14px}
       </div>
     </div>
     <div id="p-done" class="card center hidden">
+      <div id="dEmoji" class="result-emoji">🎵</div>
       <p class="big" id="dTitle">Answer locked in!</p>
       <p id="dSub" class="muted"></p>
       <p id="dReveal"></p>
@@ -187,9 +212,9 @@ details summary{cursor:pointer;margin-top:14px}
       <details id="dBackup">
         <summary class="muted small">Didn’t reach <span id="dTo">them</span>? Send a reply link instead</summary>
         <div id="rLink" class="linkbox" style="margin-top:8px"></div>
-        <div class="row" style="margin-top:12px">
-          <button id="rShare" type="button">Send it back…</button>
-          <button id="rCopy" class="ghost" type="button">Copy link</button>
+        <div class="stack" style="margin-top:12px">
+          <button id="rShare" class="block" type="button">📤 Send it back</button>
+          <button id="rCopy" class="ghost block" type="button">Copy link</button>
         </div>
       </details>
     </div>
@@ -202,10 +227,10 @@ details summary{cursor:pointer;margin-top:14px}
       <div id="rBody"></div>
       <div id="rErr" class="err"></div>
     </div>
-    <div class="row"><button id="newC" class="ghost" type="button">Make a new challenge</button></div>
+    <button id="newC" class="ghost block" type="button">Make your own challenge</button>
   </section>
 
-  <div class="lock">🔒 <span>No accounts, no ads, no tracking by us. Answers are end-to-end encrypted on your friend’s device, so only the challenge’s creator can open them; our server just holds the locked box for up to 7 days. Song links are looked up by our helper server (which keeps no logs) and played through YouTube’s privacy-enhanced player, so YouTube sees that the video was played.</span></div>
+  <div class="lock"><span>🔒</span><span>No accounts, no ads, no tracking by us. Answers are end-to-end encrypted on your friend’s device, so only the challenge’s creator can open them; our server just holds the locked box for up to 7 days. Song links are looked up by our helper server (which keeps no logs) and played through YouTube’s privacy-enhanced player, so YouTube sees that the video was played.</span></div>
 </main>
 <footer>Guess the Song · prototype</footer>
 
@@ -256,6 +281,7 @@ function playWindow(p, start, end) {
     const cap = setTimeout(finish, (end - start + 10) * 1000);
   });
 }
+const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch {} };
 const fmt = sec => Math.floor(sec / 60) + ':' + String(Math.floor(sec % 60)).padStart(2, '0');
 
 // ---------- bytes helpers ----------
@@ -464,7 +490,7 @@ async function makeChallenge() {
     refreshMine();
   } catch (e) {
     err.textContent = e.message === 'storage' ? 'This browser blocked local storage (private mode?), so replies could not be unlocked here. Try a normal window.' : 'Something went wrong preparing the clip: ' + e.message;
-  } finally { btn.disabled = false; btn.textContent = 'Create challenge link'; }
+  } finally { btn.disabled = false; btn.textContent = 'Create challenge'; }
 }
 
 // =================== PLAY ===================
@@ -518,7 +544,7 @@ async function initPlayYT(m) {
     $('stage').classList.add('playing');
     await playWindow(player, m.yt.s, m.yt.e); // started inside the click, so phones allow sound
     $('stage').classList.remove('playing');
-    show('p-intro', false); show('p-answer');
+    show('p-intro', false); show('p-answer'); window.scrollTo(0, 0);
     runAnswer(m, mic);
   };
 }
@@ -531,7 +557,8 @@ function runAnswer(m, mic) {
     const left = Math.max(0, deadline - performance.now());
     $('timeNum').textContent = Math.ceil(left / 1000);
     $('arc').setAttribute('stroke-dashoffset', 553 * (1 - left / (ANSWER_SECONDS * 1000)));
-    $('ring').classList.toggle('urgent', left < 3000);
+    const urgent = left < 3000; $('ring').classList.toggle('urgent', urgent);
+    const sec = Math.ceil(left / 1000); if (urgent && sec !== tick.last) { tick.last = sec; buzz(40); }
     if (left <= 0) return timeUp();
     raf = requestAnimationFrame(tick);
   };
@@ -585,8 +612,11 @@ async function sendReply(m, info, bin) {
   const frag = [m.id, b64u(ephPub), b64u(iv), b64u(ct)].join('.');
   const url = baseURL() + '#r=' + frag;
   show('p-answer', false); show('p-done');
-  const titles = { text: info.correct ? 'Correct! 🎉' : (m.ans ? 'Wrong ✗' : 'Answer locked in!'), voice: 'Voice answer locked in! 🎤', photo: info.late ? 'Photo sent… a bit late ⏰' : 'Photo answer locked in! 📷', none: 'Time’s up! ⏰' };
+  const titles = { text: info.correct ? 'Correct!' : (m.ans ? 'Wrong!' : 'Answer locked in!'), voice: 'Voice answer locked in!', photo: info.late ? 'Photo sent… a bit late' : 'Photo answer locked in!', none: 'Time’s up!' };
   $('dTitle').textContent = titles[info.kind];
+  $('dEmoji').textContent = info.correct ? '🎉' : (info.kind === 'text' && m.ans) ? '😬' : info.kind === 'none' ? '⏰' : info.kind === 'voice' ? '🎤' : info.kind === 'photo' ? '📷' : '🎵';
+  buzz(info.correct ? [60, 40, 60] : (info.kind === 'text' && m.ans) || info.kind === 'none' ? 300 : 60);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
   $('dTitle').style.color = info.correct ? 'var(--ok)' : (info.kind === 'text' && m.ans) || info.kind === 'none' ? 'var(--bad)' : '';
   $('dSub').textContent = info.kind === 'none' ? 'No answer this time.' : 'Answered in ' + (info.ms / 1000).toFixed(1) + ' s' + (info.kind === 'voice' || info.kind === 'photo' ? ' · ' + (m.from || 'they') + ' will judge it' : '');
   if (m.ans) { const rv = $('dReveal'); rv.className = 'reveal'; rv.textContent = 'It was '; const b = document.createElement('b'); b.textContent = m.ans.join(' – '); rv.appendChild(b); }
