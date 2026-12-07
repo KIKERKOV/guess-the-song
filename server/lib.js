@@ -161,3 +161,39 @@ export function clipWindow(peakSec, durationSec, half = 5) {
   start = Math.max(0, end - half * 2);
   return { start: Math.round(start * 10) / 10, end: Math.round(end * 10) / 10 };
 }
+
+// ---------- Answer judging (server-side, so answers never reach the player before they guess) ----------
+
+export const PASS = 0.7; // 70%+ counts as correct: up to 30% missing or misspelled
+
+export const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+  .replace(/&/g, ' and ').replace(/[^\p{L}\p{N}]+/gu, ' ').replace(/\b(the|a)\b/g, ' ').replace(/\s+/g, ' ').trim();
+
+export function similar(a, b) {
+  if (!a || !b) return 0;
+  const m = a.length, n = b.length;
+  let prev = Array.from({ length: n + 1 }, (_, j) => j);
+  for (let i = 1; i <= m; i++) {
+    const cur = [i];
+    for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return 1 - prev[n] / Math.max(m, n);
+}
+
+/** 0–1: how well a guess matches the song, the artist, or both (best of chars and word-by-word). */
+export function matchScore(guess, answers) {
+  const g = norm(guess).slice(0, 200);
+  if (!g) return 0;
+  const vs = answers.filter(Boolean);
+  if (vs.length >= 2) vs.push(vs[0] + ' ' + vs[1], vs[1] + ' ' + vs[0]);
+  const gw = g.split(' ');
+  let best = 0;
+  for (const a of vs.map(norm).filter(Boolean)) {
+    if (g === a || (a.length >= 4 && g.includes(a))) return 1;
+    const aw = a.split(' ');
+    const words = aw.reduce((t, w) => t + Math.max(...gw.map(x => similar(x, w))) * w.length, 0) / aw.reduce((t, w) => t + w.length, 0);
+    best = Math.max(best, similar(g, a), words);
+  }
+  return Math.round(best * 100) / 100;
+}

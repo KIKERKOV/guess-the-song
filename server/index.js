@@ -1,9 +1,12 @@
-// Guess the Song helper server.
-// One job: turn a music link into { song, artist, YouTube video } so the game can play its first 10 seconds.
-// Privacy: no database, no request logging, no cookies; responses are not stored.
+// Guess the Song server.
+// 1. Turns a music link into { song, artist, YouTube video }.
+// 2. Stores challenges under short ids, judges guesses (so answers never reach a player before
+//    they guess), shows creators their results, and serves Random play from shared songs.
+// Privacy: no names, accounts, cookies or request logs. Guesses are stored as anonymous text.
 import http from 'node:http';
-import { createInbox } from './inbox.js';
-import { extractJSON, parseTitle, firstSearchResult, youtubeId, parseSpotifyEmbed, spotifyTrack, parseGeneric } from './lib.js';
+import { createHash, timingSafeEqual } from 'node:crypto';
+import { createStore } from './store.js';
+import { extractJSON, parseTitle, firstSearchResult, youtubeId, parseSpotifyEmbed, spotifyTrack, parseGeneric, matchScore, PASS } from './lib.js';
 
 const PORT = process.env.PORT || 3000;
 const CLIP_SECONDS = 10;
@@ -74,17 +77,77 @@ async function resolve(link) {
   };
 }
 
+// ---------- challenges ----------
+const DATA_DIR = process.env.DATA_DIR || process.env.RAILWAY_VOLUME_MOUNT_PATH || '';
+const store = createStore(DATA_DIR || null);
+const sha = s => createHash('sha256').update(String(s)).digest('base64url');
+const owns = (rec, token) => {
+  if (!rec || !token) return false;
+  const a = Buffer.from(sha(token)), b = Buffer.from(rec.tokenHash);
+  return a.length === b.length && timingSafeEqual(a, b);
+};
+const err = (status, message) => Object.assign(new Error(message), { status });
+const clean = (s, max = 120) => String(s ?? '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, max);
+const num = (v, lo, hi) => { const n = Number(v); if (!Number.isFinite(n) || n < lo || n > hi) throw err(400, 'bad number'); return Math.round(n * 10) / 10; };
+const pub = r => ({ id: r.id, videoId: r.videoId, start: r.start, end: r.end });
+
+function createChallenge(b) {
+  if (!/^[\w-]{11}$/.test(b.videoId || '')) throw err(400, 'bad video');
+  if (!/^[A-Za-z0-9_-]{43}$/.test(b.tokenHash || '')) throw err(400, 'bad token');
+  const song = clean(b.song), artist = clean(b.artist);
+  if (!song && !artist) throw err(400, 'missing answer');
+  const start = num(b.start ?? 0, 0, 7200);
+  const rec = store.create({ videoId: b.videoId, start, end: start + CLIP_SECONDS, song, artist, pool: b.pool !== false, tokenHash: b.tokenHash });
+  if (!rec) throw err(503, 'full, try later');
+  return { id: rec.id };
+}
+
+function patchChallenge(id, token, b) {
+  const rec = store.get(id);
+  if (!owns(rec, token)) throw err(rec ? 403 : 404, rec ? 'not yours' : 'not found');
+  const patch = {};
+  if (b.start != null) { patch.start = num(b.start, 0, 7200); patch.end = patch.start + CLIP_SECONDS; }
+  if (b.song != null) patch.song = clean(b.song);
+  if (b.artist != null) patch.artist = clean(b.artist);
+  if (b.pool != null) patch.pool = !!b.pool;
+  if (b.final === true) patch.final = true;
+  store.patch(id, patch);
+  return { ok: true };
+}
+
+function judge(id, b) {
+  const rec = store.get(id);
+  if (!rec) throw err(404, 'this challenge doesn’t exist (any more)');
+  const text = clean(b.text, 200);
+  const score = text ? matchScore(text, [rec.song, rec.artist]) : 0;
+  const correct = score >= PASS;
+  const ms = Math.min(Math.max(Number(b.ms) || 0, 0), 60_000);
+  store.guess(id, { text, score, correct, ms, at: Date.now(), random: b.mode === 'random' });
+  return { correct, score, song: rec.song, artist: rec.artist };
+}
+
+function results(items) {
+  if (!Array.isArray(items) || items.length > 50) throw err(400, 'bad request');
+  const out = {};
+  for (const { id, token } of items) {
+    const rec = store.get(id);
+    if (!rec) { out[id] = { gone: true }; continue; }
+    if (!owns(rec, token)) continue;
+    out[id] = { song: rec.song, artist: rec.artist, created: rec.created, guesses: rec.guesses.map(g => ({ text: g.text, score: g.score, correct: g.correct, ms: g.ms, at: g.at, random: g.random })) };
+  }
+  return { results: out };
+}
+
+// ---------- HTTP ----------
 // Tiny in-memory rate limit (per IP, per minute). Nothing is written anywhere.
 const hits = new Map();
 setInterval(() => hits.clear(), 60_000).unref();
-const inbox = createInbox();
-setInterval(() => inbox.sweep(), 3600_000).unref();
 
-function readBody(req, max) {
+function readBody(req, max = 4000) {
   return new Promise((res, rej) => {
     let size = 0; const chunks = [];
-    req.on('data', c => { size += c.length; if (size > max) { rej(Object.assign(new Error('too big'), { status: 413 })); req.destroy(); } else chunks.push(c); });
-    req.on('end', () => { try { res(JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}')); } catch { rej(Object.assign(new Error('bad json'), { status: 400 })); } });
+    req.on('data', c => { size += c.length; if (size > max) { rej(err(413, 'too big')); req.destroy(); } else chunks.push(c); });
+    req.on('end', () => { try { res(JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}')); } catch { rej(err(400, 'bad json')); } });
     req.on('error', rej);
   });
 }
@@ -94,16 +157,16 @@ http.createServer(async (req, res) => {
   const allow = ALLOWED.includes('*') || ALLOWED.includes(origin);
   res.setHeader('Vary', 'Origin');
   if (allow) res.setHeader('Access-Control-Allow-Origin', origin || '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'content-type, x-inbox-token');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PATCH, DELETE, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'content-type, x-token');
   res.setHeader('Access-Control-Max-Age', '600');
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('Referrer-Policy', 'no-referrer');
   if (req.method === 'OPTIONS') { res.writeHead(204).end(); return; }
 
   const url = new URL(req.url, 'http://x');
-  const send = (code, body) => { res.writeHead(code, { 'content-type': 'application/json; charset=utf-8' }); res.end(JSON.stringify(typeof body === 'string' ? (code < 300 ? { ok: true } : { error: body }) : body)); };
-  if (url.pathname === '/health') return send(200, { ok: true });
+  const send = (code, body) => { res.writeHead(code, { 'content-type': 'application/json; charset=utf-8' }); res.end(JSON.stringify(body)); };
+  if (url.pathname === '/health') return send(200, { ok: true, persistent: store.persistent, challenges: store.size(), pool: store.poolSize() });
   if (origin && !allow) return send(403, { error: 'origin not allowed' });
 
   const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
@@ -111,23 +174,30 @@ http.createServer(async (req, res) => {
   if (n > 120) return send(429, { error: 'too many requests, wait a minute' });
 
   try {
-    if (url.pathname === '/resolve' && req.method === 'GET') {
-      if (n > 30) return send(429, { error: 'too many lookups, wait a minute' });
+    const p = url.pathname, m = req.method;
+    if (p === '/resolve' && m === 'GET') {
+      if (n > 40) return send(429, { error: 'too many lookups, wait a minute' });
       const link = url.searchParams.get('url');
       if (!link || link.length > 2000) return send(400, { error: 'missing url' });
       return send(200, await resolve(link));
     }
-    // Inbox: POST /inbox {id, tokenHash} · POST /inbox/:id {reply} · GET|DELETE /inbox/:id (x-inbox-token)
-    const m = url.pathname.match(/^\/inbox(?:\/([A-Za-z0-9_-]{8,32}))?$/);
-    if (m) {
-      const id = m[1];
-      if (!id && req.method === 'POST') { const b = await readBody(req, 2_000); return send(...inbox.register(b.id, b.tokenHash)); }
-      if (id && req.method === 'POST') { const b = await readBody(req, 200_000); return send(...inbox.post(id, b.reply)); }
-      if (id && req.method === 'GET') return send(...inbox.read(id, req.headers['x-inbox-token']));
-      if (id && req.method === 'DELETE') return send(...inbox.read(id, req.headers['x-inbox-token'], { clear: true }));
+    if (p === '/c' && m === 'POST') return send(201, createChallenge(await readBody(req)));
+    if (p === '/mine' && m === 'POST') return send(200, results((await readBody(req, 20_000)).items));
+    if (p === '/random' && m === 'GET') {
+      const not = new Set((url.searchParams.get('not') || '').split(',').filter(Boolean).slice(0, 500));
+      const r = store.random(not);
+      return r ? send(200, { ...pub(r), left: store.poolSize() - not.size - 1 }) : send(404, { error: 'no more songs yet' });
+    }
+    const c = p.match(/^\/c\/([A-Za-z0-9]{5,12})(\/guess)?$/);
+    if (c) {
+      const [, id, guess] = c;
+      if (guess && m === 'POST') return send(200, judge(id, await readBody(req, 2000)));
+      if (!guess && m === 'GET') { const r = store.get(id); return r ? send(200, pub(r)) : send(404, { error: 'this challenge doesn’t exist (any more)' }); }
+      if (!guess && m === 'PATCH') return send(200, patchChallenge(id, req.headers['x-token'], await readBody(req)));
+      if (!guess && m === 'DELETE') { const r = store.get(id); if (!owns(r, req.headers['x-token'])) throw err(r ? 403 : 404, 'not yours'); store.del(id); return send(200, { ok: true }); }
     }
     return send(404, { error: 'not found' });
   } catch (e) {
     send(e.status || 500, { error: e.status ? e.message : 'something went wrong' });
   }
-}).listen(PORT, () => console.log('guess-the-song server ready')); // the only log line
+}).listen(PORT, () => console.log('guess-the-song server ready' + (store.persistent ? ' (saving to disk)' : ' (memory only: add a Railway volume to keep challenges)')));

@@ -2,264 +2,251 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://www.youtube.com https://s.ytimg.com; style-src 'unsafe-inline'; img-src blob: data: https://i.ytimg.com; media-src blob: data:; frame-src https://www.youtube-nocookie.com https://www.youtube.com; connect-src https://*.up.railway.app; form-action 'none'; base-uri 'none'">
-<!-- Address of the helper server on Railway (no trailing slash). -->
+<meta name="theme-color" content="#120d1f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://www.youtube.com https://s.ytimg.com; style-src 'unsafe-inline'; img-src data: https://i.ytimg.com; frame-src https://www.youtube-nocookie.com https://www.youtube.com; connect-src https://*.up.railway.app; form-action 'none'; base-uri 'none'">
+<!-- Address of the game server on Railway (no trailing slash). -->
 <meta name="gts-api" content="https://guess-the-song-production-1057e8ed.up.railway.app">
 <title>Guess the Song</title>
 <script>
-// Phones in "Desktop site" mode ignore the viewport tag and lay pages out ~980px wide,
-// which makes everything tiny. Detect that (small touch screen, wide layout) and zoom to fit.
+// Phones in "Desktop site" mode ignore the viewport tag and lay pages out ~980px wide.
+// Detect that (small touch screen, wide layout) and zoom to fit the screen.
 (function fit() {
   try {
-    var sw = Math.min(screen.width, screen.height);
+    var sw = Math.min(screen.width, screen.height), h = document.documentElement;
     var touch = window.matchMedia && matchMedia('(pointer: coarse)').matches;
-    var w = document.documentElement.clientWidth || innerWidth;
-    var h = document.documentElement;
+    var w = h.clientWidth || innerWidth;
     if (touch && sw && sw < 700 && w > sw * 1.3) { h.style.zoom = (w / sw).toFixed(3); h.classList.add('phone'); }
-    else { h.style.zoom = ''; h.classList.remove('phone'); }
   } catch (e) {}
-  if (!fit.bound) { fit.bound = true; addEventListener('orientationchange', function () { setTimeout(fit, 300); }); }
 })();
 </script>
 <style>
-/* Mobile-first: base styles target phones; wider screens only get more breathing room. */
-:root{--bg:#120d1f;--bg2:#1d1533;--card:#241a40;--line:#3a2d63;--text:#f4efff;--muted:#a99cc9;--accent:#ffcc33;--accent2:#ff4f8b;--ok:#3ddc97;--bad:#ff5c5c;--r:20px;--tap:52px}
+:root{--bg:#120d1f;--bg2:#1d1533;--card:#241a40;--line:#3a2d63;--text:#f4efff;--muted:#a99cc9;--accent:#ffcc33;--accent2:#ff4f8b;--ok:#3ddc97;--bad:#ff5c5c;--tap:52px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0}
+html,body{margin:0;height:100%}
 html{-webkit-text-size-adjust:100%}
-body{background:radial-gradient(900px 500px at 50% -10%,#3b1f6b 0,var(--bg) 60%) fixed,var(--bg);color:var(--text);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh;min-height:100dvh;padding:calc(12px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}
-main{max-width:480px;margin:0 auto}
-header.top{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:4px 0 2px}
-h1{font-size:24px;line-height:1.1;margin:0;letter-spacing:-.02em}
-h1 span{color:var(--accent)}
-.tag{color:var(--muted);font-size:14px;margin:4px 0 0}
-h2{font-size:18px;margin:0 0 10px}
-p{margin:0 0 10px}
+body{background:radial-gradient(900px 500px at 50% -10%,#3b1f6b 0,var(--bg) 60%) fixed,var(--bg);color:var(--text);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none}
+/* Each screen fills exactly one phone screen: no page scrolling. */
+.view{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;max-width:480px;margin:0 auto;padding:calc(10px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}
+.hidden{display:none!important}
+.bar{display:flex;align-items:center;gap:8px;min-height:44px}
+.logo{font-weight:800;font-size:19px;letter-spacing:-.02em;margin-right:auto;white-space:nowrap;text-decoration:none;color:var(--text)}
+.logo span{color:var(--accent)}
+.grow{flex:1 1 auto}
+.center{text-align:center}
 .muted{color:var(--muted)}
 .small{font-size:13px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin:14px 0}
-label{display:block;font-weight:600;font-size:15px;margin:14px 0 6px}
-input[type=text],input[type=number]{width:100%;min-height:var(--tap);padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--bg2);color:var(--text);font:inherit;font-size:16px}
+h1{font-size:clamp(22px,6.5vw,28px);line-height:1.15;margin:0 0 6px;letter-spacing:-.02em}
+p{margin:0 0 8px}
+input[type=text]{width:100%;min-height:var(--tap);padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--bg2);color:var(--text);font:inherit;font-size:17px}
 input[type=text]:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
-input[type=file]{width:100%;font-size:15px;color:var(--muted)}
-input[type=range]{width:100%;height:32px}
-button,.btn{appearance:none;border:0;border-radius:16px;min-height:var(--tap);padding:0 20px;font-family:inherit;font-weight:600;font-size:17px;line-height:1.1;cursor:pointer;background:var(--accent);color:#1b1230;display:inline-flex;align-items:center;justify-content:center;gap:8px;touch-action:manipulation;user-select:none;transition:transform .08s}
+input[type=range]{width:100%;height:36px;accent-color:var(--accent);margin:0}
+button{appearance:none;border:0;border-radius:16px;min-height:var(--tap);padding:0 18px;font-family:inherit;font-weight:700;font-size:17px;line-height:1.1;cursor:pointer;background:var(--accent);color:#1b1230;display:inline-flex;align-items:center;justify-content:center;gap:8px;touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:transform .08s}
 button:active{transform:scale(.97)}
-button.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
-button.pink{background:var(--accent2);color:#fff}
 button:disabled{opacity:.45;cursor:not-allowed;transform:none}
+button.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+button.chip{min-height:40px;padding:0 12px;font-size:15px;border-radius:12px;background:var(--bg2);color:var(--text);border:1px solid var(--line);position:relative}
+button.link{background:none;color:var(--muted);min-height:36px;padding:0 6px;font-weight:600;font-size:14px;text-decoration:underline}
 .block{width:100%}
-.row{display:flex;gap:10px}
-.row>*{flex:1 1 0;min-width:0}
-.stack{display:grid;gap:10px}
-.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:4px;margin:4px 0 12px}
-.seg button{min-height:44px;padding:0 6px;font-size:15px;border-radius:12px;background:transparent;color:var(--muted)}
-.seg button.on{background:var(--accent);color:#1b1230}
-.hidden{display:none!important}
-.linkbox{word-break:break-all;font:12px/1.4 ui-monospace,monospace;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px;max-height:90px;overflow:auto;color:var(--muted);margin-top:8px}
-.big{font-size:22px;font-weight:700}
-.center{text-align:center}
-/* Sticky main action within thumb reach */
-.sticky{position:sticky;bottom:0;z-index:5;margin:0 -16px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(to top,var(--bg) 70%,transparent)}
-/* Play screens fill the phone screen */
-.screen{min-height:calc(100dvh - 120px);display:flex;flex-direction:column;justify-content:center}
-.screen .grow{flex:1}
-.ring{position:relative;width:150px;height:150px;margin:4px auto 14px}
-.ring svg{transform:rotate(-90deg);width:150px;height:150px}
-.ring .num{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:52px;font-weight:800}
-.ring.urgent .num{color:var(--bad);animation:beat .5s ease-in-out infinite alternate}
-@keyframes beat{to{transform:scale(1.12)}}
-.pulse{width:140px;height:140px;border-radius:50%;margin:24px auto;background:radial-gradient(circle,var(--accent2),#7a2bff);animation:pulse .6s ease-in-out infinite alternate;display:flex;align-items:center;justify-content:center;font-size:48px}
-@keyframes pulse{from{transform:scale(.9);box-shadow:0 0 0 0 #ff4f8b66}to{transform:scale(1.05);box-shadow:0 0 0 24px #ff4f8b00}}
-.answers{display:grid;gap:10px}
-.answers input[type=text]{font-size:18px;min-height:56px}
-.rec{background:var(--bad);color:#fff}
-.rec.live{animation:blink .8s infinite}
-@keyframes blink{50%{opacity:.6}}
-.badge{display:inline-block;padding:5px 11px;border-radius:999px;font-size:13px;font-weight:700}
+.row{display:flex;gap:8px;align-items:center}
+.row>.fill{flex:1 1 auto;min-width:0}
+.dot{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--accent2);color:#fff;font-size:12px;display:flex;align-items:center;justify-content:center}
+.err{color:var(--bad);font-size:14px;min-height:20px;margin-top:6px}
+.toast{position:fixed;left:16px;right:16px;bottom:calc(20px + env(safe-area-inset-bottom));margin:0 auto;max-width:440px;text-align:center;background:var(--accent);color:#1b1230;font-weight:700;padding:14px 18px;border-radius:16px;box-shadow:0 8px 30px #0008;z-index:20;animation:up .25s ease-out}
+@keyframes up{from{transform:translateY(20px);opacity:0}}
+.spin{width:22px;height:22px;border:3px solid #ffffff33;border-top-color:var(--accent);border-radius:50%;animation:rot .8s linear infinite;display:inline-block;vertical-align:middle}
+@keyframes rot{to{transform:rotate(360deg)}}
+
+/* ---------- Create ---------- */
+.paste{margin:auto 0;padding-bottom:8vh}
+.paste .icon{font-size:56px;line-height:1;margin-bottom:10px}
+.song{display:flex;align-items:center;gap:8px;margin:6px 0 8px}
+.song .t{flex:1 1 auto;min-width:0}
+.song .name{font-weight:800;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.song .by{color:var(--muted);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.edit{display:grid;gap:8px;margin-bottom:8px}
+.video{width:100%;aspect-ratio:16/9;max-height:30vh;max-height:30dvh;border-radius:14px;overflow:hidden;background:#000;flex:0 0 auto}
+.video iframe,.video>div{width:100%;height:100%;display:block}
+.pick{margin:10px 0 4px}
+.pick .lbl{display:flex;justify-content:space-between;align-items:baseline;font-size:15px;margin-bottom:2px}
+.pick .lbl b{font-size:18px}
+.check{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--muted);min-height:44px;cursor:pointer}
+.check input{width:22px;height:22px;accent-color:var(--accent);margin:0}
+
+/* ---------- Play ---------- */
+.score{font-weight:700;font-size:15px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+.disc{position:relative;width:200px;height:200px;margin:0 auto;border-radius:50%;flex:0 0 auto}
+.disc .yt{position:absolute;inset:0;border-radius:50%;overflow:hidden}
+.disc .yt iframe,.disc .yt>div{position:absolute;inset:0;width:200px;height:200px;border:0}
+/* The cover hides the video (its title would give the answer away). While waiting for the
+   first tap it lets touches through to YouTube's own player, which is what iPhones need
+   to allow sound. */
+.disc .cover{position:absolute;inset:0;z-index:2;border-radius:50%;background:radial-gradient(circle at 50% 40%,#ff6fa3,var(--accent2) 45%,#7a2bff);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;pointer-events:none;box-shadow:0 10px 40px #ff4f8b44}
+.disc.locked .cover{pointer-events:auto}
+.disc .big{font-size:64px;line-height:1;font-weight:800}
+.disc .sub{font-size:15px;font-weight:700;opacity:.95}
+.disc.playing .cover{animation:pulse .6s ease-in-out infinite alternate}
+@keyframes pulse{from{transform:scale(.95)}to{transform:scale(1.03)}}
+.disc.answering .cover{background:conic-gradient(var(--accent) calc(var(--p,1)*360deg),#3a2d63 0) ;}
+.disc.answering .cover::after{content:"";position:absolute;inset:12px;border-radius:50%;background:var(--card);z-index:-1}
+.disc.answering .cover{isolation:isolate}
+.disc.urgent .big{color:var(--bad)}
+.disc.done .cover{background:var(--card);box-shadow:none;border:2px solid var(--line)}
+.status{text-align:center;color:var(--muted);font-size:15px;min-height:22px;margin:10px 0 12px}
+.answer-row{display:flex;gap:8px}
+.answer-row input{flex:1 1 auto;min-width:0;font-size:18px}
+.result{text-align:center}
+.result .verdict{font-size:30px;font-weight:800;margin:0}
+.result .pct{color:var(--muted);margin:2px 0 8px}
+.result .was{font-size:18px;margin:0 0 14px}
+.result .was b{color:var(--accent)}
+.result .you{color:var(--muted);font-size:14px;margin:0 0 12px}
+.actions{display:grid;gap:8px}
+
+/* ---------- Results ---------- */
+.list{flex:1 1 auto;overflow:auto;-webkit-overflow-scrolling:touch;margin:6px -4px 0;padding:0 4px}
+.chal{border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:0 0 10px;background:var(--card)}
+.chal h3{margin:0;font-size:16px}
+.chal .meta{color:var(--muted);font-size:13px;margin:2px 0 6px}
+.g{display:flex;gap:8px;align-items:baseline;padding:6px 0;border-top:1px solid var(--line);font-size:15px}
+.g:first-of-type{border-top:0}
+.g .txt{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.badge{display:inline-block;padding:3px 9px;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap}
 .badge.ok{background:#3ddc9722;color:var(--ok)}
 .badge.bad{background:#ff5c5c22;color:var(--bad)}
-.badge.n{background:#ffffff14;color:var(--muted)}
-img.answer{max-width:100%;border-radius:12px;display:block;margin:8px 0}
-audio{width:100%;margin:8px 0}
-.lock{display:flex;gap:8px;align-items:flex-start;font-size:12px;color:var(--muted);margin-top:18px;line-height:1.5}
-footer{max-width:480px;margin:16px auto 0;color:var(--muted);font-size:12px;text-align:center}
-.err{color:var(--bad);font-size:14px;margin-top:8px}
-.stage{position:relative;width:200px;height:200px;margin:4px auto 16px;border-radius:50%;overflow:hidden}
-.stage .cover{position:absolute;inset:0;z-index:2;border-radius:50%;background:radial-gradient(circle,var(--accent2),#7a2bff);display:flex;align-items:center;justify-content:center;font-size:56px}
-.stage.playing .cover{animation:pulse .6s ease-in-out infinite alternate}
-.stage iframe{position:absolute;inset:0;width:200px;height:200px}
-.found{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:12px 0;font-size:15px}
-.found b{color:var(--muted);font-weight:600}
-.preview-yt{width:100%;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000;margin:10px 0}
-.preview-yt iframe{width:100%;height:100%}
-.nudge{display:grid;grid-template-columns:1fr 1.6fr 1fr;gap:8px}
-.nudge button{padding:0 8px;font-size:15px}
-.reveal{font-size:19px;margin:6px 0 14px}
-.reveal b{color:var(--accent)}
-.result-emoji{font-size:64px;line-height:1;margin:8px 0}
-.result{border-top:1px solid var(--line);padding:12px 0}
-.result:first-child{border-top:0}
-.result .who{font-weight:700;margin-right:6px}
-.chal{border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:10px 0;background:var(--bg2)}
-.chal h3{margin:0 0 4px;font-size:16px}
-.chal .meta{color:var(--muted);font-size:13px}
-.chal .empty{color:var(--muted);font-size:14px;padding:6px 0}
-.toast{position:fixed;left:16px;right:16px;bottom:calc(20px + env(safe-area-inset-bottom));margin:0 auto;max-width:440px;text-align:center;background:var(--accent);color:#1b1230;font-weight:700;padding:14px 18px;border-radius:16px;box-shadow:0 8px 30px #0008;z-index:10;animation:up .25s ease-out}
-@keyframes up{from{transform:translateY(20px);opacity:0}}
-details summary{cursor:pointer;margin-top:14px;padding:10px 0;text-align:center;list-style:none}
-details summary::-webkit-details-marker{display:none}
-@media (min-width:640px){
-  html:not(.phone) body{padding-top:32px}
-  html:not(.phone) h1{font-size:30px}
-  html:not(.phone) .card{padding:20px}
-  html:not(.phone) .sticky{position:static;background:none;margin:0;padding:0}
+.chal .row button{min-height:40px;font-size:14px;border-radius:12px}
+.empty{color:var(--muted);text-align:center;margin:auto 0}
+
+/* Short screens (iPhone SE 1st gen, small Androids) */
+@media (max-height:620px){
+  .disc{width:160px;height:160px}
+  .disc .yt iframe,.disc .yt>div{width:200px;height:200px;left:-20px;top:-20px}
+  .disc .big{font-size:48px}
+  .paste .icon{font-size:40px}
+  .status{margin:6px 0 8px}
+  .video{max-height:24vh;max-height:24dvh}
+  .pick{margin:6px 0 2px}
+  .check{min-height:40px}
+  :root{--tap:48px}
 }
-html.phone .screen{min-height:0}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<main id="app">
-  <header class="top"><h1>🎵 Guess the <span>Song</span></h1></header>
-  <p class="tag">Send a friend a song. They get 10 seconds to name it.</p>
 
-  <!-- CREATE -->
-  <section id="v-create" class="hidden">
-    <div class="card">
-      <h2>1 · Pick a clip</h2>
-      <div class="seg" role="tablist">
-        <button id="tab-link" class="on" type="button">🔗 Link</button>
-        <button id="tab-file" type="button">⬆️ Upload</button>
-        <button id="tab-mic" type="button">🎤 Hum</button>
-      </div>
-      <div id="src-link">
-        <p class="muted small">YouTube, YouTube Music, Spotify, SoundCloud, Apple Music, Deezer… Your friend hears the first 10 seconds. The answer fills in by itself.</p>
-        <div class="stack"><input id="link" type="text" inputmode="url" enterkeyhint="search" placeholder="Paste a YouTube or Spotify link" autocomplete="off" autocapitalize="off" spellcheck="false"><button id="findBtn" class="ghost block" type="button">Find song</button></div>
-        <div id="linkErr" class="err"></div>
-        <div id="foundBox" class="hidden">
-          <div class="found"><b>Song</b><span id="fSong"></span><b>Artist</b><span id="fArtist"></span><b>Clip</b><span id="fClip"></span></div>
-          <div class="preview-yt"><div id="prevPlayer"></div></div>
-          <div class="nudge"><button id="nBack" class="ghost" type="button">−5 s</button><button id="nPlay" type="button">▶ Preview clip</button><button id="nFwd" class="ghost" type="button">+5 s</button></div>
-        </div>
-      </div>
-      <div id="src-file" class="hidden">
-        <input id="file" type="file" accept="audio/*">
-        <div id="trim" class="hidden">
-          <audio id="preview" controls></audio>
-          <label>Start at <span id="startLbl">0.0</span> s</label>
-          <input id="start" type="range" min="0" max="0" step="0.1" value="0">
-          <label>Clip length <span id="lenLbl">4</span> s</label>
-          <input id="len" type="range" min="2" max="6" step="1" value="4">
-          <button id="playSlice" class="ghost block" type="button" style="margin-top:10px">▶ Preview this slice</button>
-        </div>
-      </div>
-      <div id="src-mic" class="hidden">
-        <p class="muted small">Hum, whistle or play the tune into your mic. Up to 6 seconds.</p>
-        <button id="recClip" class="rec block" type="button">● Record</button>
-        <audio id="micPreview" controls class="hidden"></audio>
-      </div>
-    </div>
-    <div class="card">
-      <h2>2 · The answer</h2>
-      <label for="answer">Correct answer(s)</label>
-      <input id="answer" type="text" placeholder="e.g. Bohemian Rhapsody / Queen" autocomplete="off">
-      <p class="muted small">Filled in from the link; edit it if needed. Put “/” between alternatives: any one of them counts. Guesses that are 70%+ right (typos, a missing word) count as correct. Your friend sees it after they guess.</p>
-      <label for="hint">Hint for your friend (optional)</label>
-      <input id="hint" type="text" placeholder="e.g. 70s rock, name the song">
-      <label for="from">Your name (optional)</label>
-      <input id="from" type="text" placeholder="Ivan" autocomplete="nickname">
-    </div>
-    <div class="sticky"><button id="make" class="block">Create challenge</button><div id="makeErr" class="err"></div></div>
-    <div id="made" class="card hidden">
-      <h2>Your challenge is ready 🎉</h2>
-      <div class="stack">
-        <button id="cShare" class="block" type="button">📤 Send to a friend</button>
-        <button id="cCopy" class="ghost block" type="button">Copy link</button>
-      </div>
-      <details><summary class="muted small">Show link</summary><div id="cLink" class="linkbox"></div></details>
-      <p id="madeNote" class="muted small" style="margin-top:12px">Their answer comes back to this page automatically, end-to-end encrypted. Keep it open or come back later <b>in this browser on this device</b>: the key that unlocks answers lives only here.</p>
-    </div>
-    <div id="mine" class="card hidden">
-      <h2>Your challenges</h2>
-      <p class="muted small">New answers appear here by themselves. Answers wait on our server, encrypted, for up to 7 days.</p>
-      <div id="mineList"></div>
-    </div>
-  </section>
+<!-- ================= CREATE ================= -->
+<section id="v-create" class="view hidden">
+  <div class="bar">
+    <a class="logo" href="#">🎵 Guess the <span>Song</span></a>
+    <button id="toRandom" class="chip" type="button">🎲 Random</button>
+    <button id="toResults" class="chip hidden" type="button">📬<span id="newDot" class="dot hidden"></span></button>
+  </div>
 
-  <!-- PLAY -->
-  <section id="v-play" class="hidden">
-    <div id="p-intro" class="card center screen">
-      <p class="big" id="pFrom">You’ve been challenged!</p>
-      <p id="pHint" class="muted"></p>
-      <div id="stage" class="stage hidden"><div id="ytPlayer"></div><div class="cover">🎧</div></div>
-      <p>The clip plays once. Then you have <b>10 seconds</b> to type it, say it, or snap a photo.</p>
-      <label for="pName" style="text-align:left">Your name</label>
-      <input id="pName" type="text" placeholder="So they know who answered" autocomplete="nickname" enterkeyhint="done">
-      <p class="muted small" style="margin-top:10px">We ask for your mic first so the clock isn’t wasted. You can say no and type instead.</p>
-      <button id="ready" class="block" style="margin-top:6px">I’m ready</button>
-      <button id="playNow" class="pink block hidden" style="margin-top:6px;min-height:64px;font-size:20px">▶ Play the clip</button>
-      <div id="pErr" class="err"></div>
-    </div>
-    <div id="p-count" class="card center hidden"><div class="ring"><div class="num" id="countNum">3</div></div><p class="muted">Get ready…</p></div>
-    <div id="p-listen" class="card center hidden"><div class="pulse">🎧</div><p class="big">Listen…</p></div>
-    <div id="p-answer" class="card hidden">
-      <div class="ring" id="ring">
-        <svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="88" stroke="#3a2d63" stroke-width="14" fill="none"/><circle id="arc" cx="100" cy="100" r="88" stroke="#ffcc33" stroke-width="14" fill="none" stroke-linecap="round" stroke-dasharray="553" stroke-dashoffset="0"/></svg>
-        <div class="num" id="timeNum">10</div>
-      </div>
-      <div class="answers">
-        <div class="row"><input id="aText" type="text" placeholder="Song or artist…" autocomplete="off" autocorrect="off" enterkeyhint="send" style="flex:1 1 auto"><button id="aSend" type="button" style="flex:0 0 auto;min-height:56px">Send</button></div>
-        <div class="row">
-          <button id="aVoice" class="rec" type="button">🎤 Say it</button>
-          <button id="aPhoto" class="pink" type="button">📷 Photo</button>
-        </div>
-        <input id="aPhotoIn" type="file" accept="image/*" capture="environment" class="hidden">
-      </div>
-    </div>
-    <div id="p-done" class="card center hidden">
-      <div id="dEmoji" class="result-emoji">🎵</div>
-      <p class="big" id="dTitle">Answer locked in!</p>
-      <p id="dSub" class="muted"></p>
-      <p id="dReveal"></p>
-      <p id="dSent" class="badge n"></p>
-      <details id="dBackup">
-        <summary class="muted small">Didn’t reach <span id="dTo">them</span>? Send a reply link instead</summary>
-        <div id="rLink" class="linkbox" style="margin-top:8px"></div>
-        <div class="stack" style="margin-top:12px">
-          <button id="rShare" class="block" type="button">📤 Send it back</button>
-          <button id="rCopy" class="ghost block" type="button">Copy link</button>
-        </div>
-      </details>
-    </div>
-  </section>
+  <div id="c-paste" class="paste center">
+    <div class="icon">🔗</div>
+    <h1>Paste a song link</h1>
+    <p class="muted small">YouTube, YouTube Music, Spotify, SoundCloud, Apple Music…</p>
+    <input id="link" type="text" inputmode="url" enterkeyhint="go" placeholder="Paste link here" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <div id="pasteErr" class="err"></div>
+  </div>
 
-  <!-- REPLY -->
-  <section id="v-reply" class="hidden">
-    <div class="card">
-      <h2 id="rTitle">A reply came in</h2>
-      <div id="rBody"></div>
-      <div id="rErr" class="err"></div>
+  <div id="c-pick" class="hidden" style="display:flex;flex-direction:column;flex:1 1 auto">
+    <div class="song">
+      <div class="t"><div id="sName" class="name"></div><div id="sBy" class="by"></div></div>
+      <button id="editBtn" class="chip" type="button" aria-label="Edit answer">✎</button>
     </div>
-    <button id="newC" class="ghost block" type="button">Make your own challenge</button>
-  </section>
+    <div id="editBox" class="edit hidden">
+      <input id="eSong" type="text" placeholder="Song" autocomplete="off">
+      <input id="eArtist" type="text" placeholder="Artist" autocomplete="off">
+    </div>
+    <div class="video"><div id="prev"></div></div>
+    <div class="pick">
+      <div class="lbl"><span class="muted">Your friend hears</span><b id="range">0:00 – 0:10</b></div>
+      <input id="start" type="range" min="0" max="300" step="1" value="0" aria-label="Start of the 10-second clip">
+    </div>
+    <div class="row">
+      <button id="preview" class="ghost fill" type="button">▶ Play this part</button>
+    </div>
+    <label class="check"><input id="pool" type="checkbox" checked> Add to 🎲 Random play</label>
+    <div class="grow"></div>
+    <button id="share" class="block" type="button" disabled><span class="spin"></span></button>
+    <div class="row" style="justify-content:center"><button id="another" class="link" type="button">Use a different song</button></div>
+    <div id="pickErr" class="err center"></div>
+  </div>
+</section>
 
-  <div class="lock"><span>🔒</span><span>No accounts, no ads, no tracking by us. Answers are end-to-end encrypted on your friend’s device, so only the challenge’s creator can open them; our server just holds the locked box for up to 7 days. Song links are looked up by our helper server (which keeps no logs) and played through YouTube’s privacy-enhanced player, so YouTube sees that the video was played.</span></div>
-</main>
-<footer>Guess the Song · prototype</footer>
+<!-- ================= PLAY (challenge link or Random) ================= -->
+<section id="v-play" class="view hidden">
+  <div class="bar">
+    <a class="logo" href="#">🎵 Guess the <span>Song</span></a>
+    <span id="score" class="score hidden"></span>
+  </div>
+  <div class="grow"></div>
+  <div id="disc" class="disc">
+    <div class="yt"><div id="ytPlayer"></div></div>
+    <div class="cover"><div id="discBig" class="big"><span class="spin"></span></div><div id="discSub" class="sub"></div></div>
+  </div>
+  <div id="status" class="status">Loading…</div>
+  <div id="answerBox" class="answer-row">
+    <input id="guess" type="text" placeholder="Song or artist…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" aria-label="Your guess">
+    <button id="send" type="button">Send</button>
+  </div>
+  <div id="resultBox" class="result hidden">
+    <p id="verdict" class="verdict"></p>
+    <p id="pct" class="pct"></p>
+    <p id="was" class="was"></p>
+    <p id="you" class="you"></p>
+    <div class="actions">
+      <button id="next" type="button">🎲 Next song</button>
+      <button id="mine" class="ghost" type="button">Send your own song</button>
+    </div>
+  </div>
+  <div class="grow"></div>
+  <div id="playErr" class="err center"></div>
+</section>
+
+<!-- ================= RESULTS ================= -->
+<section id="v-results" class="view hidden">
+  <div class="bar">
+    <a class="logo" href="#">🎵 Guess the <span>Song</span></a>
+    <button id="back" class="chip" type="button">✕</button>
+  </div>
+  <h1 style="margin-top:6px">Your songs</h1>
+  <p class="muted small">How people did on the songs you shared. Updates by itself.</p>
+  <div id="list" class="list"></div>
+</section>
 
 <script>
 (() => {
 'use strict';
 const $ = id => document.getElementById(id);
 const show = (id, on = true) => $(id).classList.toggle('hidden', !on);
-const enc = new TextEncoder(), dec = new TextDecoder();
-const ANSWER_SECONDS = 10, CLIP_MAX = 6;
 const API = (document.querySelector('meta[name="gts-api"]')?.content || '').replace(/\/$/, '');
+const ANSWER_SECONDS = 10, CLIP = 10;
+const fmt = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch {} };
+const b64u = u8 => btoa(String.fromCharCode(...u8)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const randToken = () => b64u(crypto.getRandomValues(new Uint8Array(24)));
+const sha = async s => b64u(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))));
+function toast(msg) { document.querySelectorAll('.toast').forEach(t => t.remove()); const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 3000); }
 
-// ---------- YouTube player (privacy-enhanced mode) ----------
+async function api(path, opts = {}) {
+  const r = await fetch(API + path, { credentials: 'omit', referrerPolicy: 'no-referrer', ...opts, headers: { ...(opts.body ? { 'content-type': 'application/json' } : {}), ...(opts.headers || {}) } });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(j.error || 'Something went wrong'), { status: r.status });
+  return j;
+}
+const netMsg = e => e.message === 'Failed to fetch' || e.name === 'TypeError' ? 'Can’t reach the game server. Check your connection and try again.' : e.message;
+
+// Per-device memory of the songs you shared (ids + secret tokens) and Random-play progress.
+const mem = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem('gts2:' + k)) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('gts2:' + k, JSON.stringify(v)); } catch {} }
+};
+
+// ---------- YouTube player (privacy-enhanced) ----------
 let ytLoading = null;
 function loadYT() {
   if (window.YT && window.YT.Player) return Promise.resolve(window.YT);
@@ -268,519 +255,335 @@ function loadYT() {
     window.onYouTubeIframeAPIReady = () => res(window.YT);
     const sc = document.createElement('script');
     sc.src = 'https://www.youtube.com/iframe_api';
-    sc.onerror = () => rej(new Error('The YouTube player could not load (blocked by an ad blocker?)'));
+    sc.onerror = () => { ytLoading = null; rej(new Error('The player couldn’t load. Is an ad blocker blocking YouTube?')); };
     document.head.appendChild(sc);
-    setTimeout(() => rej(new Error('The YouTube player took too long to load')), 20000);
   });
   return ytLoading;
 }
-async function makePlayer(elId, videoId, start, end, size) {
-  const YT = await loadYT();
-  return new Promise((res, rej) => {
+function makePlayer(elId, videoId, vars, events = {}) {
+  return loadYT().then(YT => new Promise((res, rej) => {
     const p = new YT.Player(elId, {
-      host: 'https://www.youtube-nocookie.com', videoId, width: size?.w || 200, height: size?.h || 200,
-      playerVars: { start: Math.floor(start), ...(end ? { end: Math.ceil(end) } : {}), controls: 0, disablekb: 1, playsinline: 1, rel: 0, fs: 0, iv_load_policy: 3, origin: location.origin },
-      events: { onReady: () => res(p), onError: e => rej(new Error([2, 5].includes(e.data) ? 'This video can’t be played' : 'This video can’t be played outside YouTube (the owner blocked it)')) }
+      host: 'https://www.youtube-nocookie.com', videoId, width: 200, height: 200,
+      playerVars: { playsinline: 1, rel: 0, fs: 0, iv_load_policy: 3, disablekb: 1, origin: location.origin, ...vars },
+      events: {
+        onReady: () => res(p),
+        onStateChange: e => events.state && events.state(e.data),
+        onError: e => { const m = [101, 150].includes(e.data) ? 'The owner of this video doesn’t allow it to play here.' : 'This video can’t be played.'; events.error ? events.error(m) : rej(new Error(m)); }
+      }
     });
-  });
+  }));
 }
-// Play [start, end] once. Must be called straight from a click so phones allow sound.
-function playWindow(p, start, end) {
-  return new Promise(res => {
-    let done = false;
-    const finish = () => { if (done) return; done = true; clearInterval(iv); clearTimeout(cap); try { p.pauseVideo(); } catch {} res(); };
-    try { p.unMute(); p.setVolume(100); p.seekTo(start, true); p.playVideo(); } catch {}
-    const iv = setInterval(() => {
-      const t = p.getCurrentTime ? p.getCurrentTime() : 0, st = p.getPlayerState ? p.getPlayerState() : -1;
-      if ((st === 1 && t >= end - 0.05) || st === 0) finish();
-    }, 100);
-    const cap = setTimeout(finish, (end - start + 10) * 1000);
-  });
-}
-const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch {} };
-const fmt = sec => Math.floor(sec / 60) + ':' + String(Math.floor(sec % 60)).padStart(2, '0');
-
-// ---------- bytes helpers ----------
-const b64u = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); };
-const unb64u = s => { s = s.replace(/-/g,'+').replace(/_/g,'/'); while (s.length % 4) s += '='; const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
-const concat = (...a) => { const n = a.reduce((t, x) => t + x.length, 0), o = new Uint8Array(n); let p = 0; for (const x of a) { o.set(x, p); p += x.length; } return o; };
-const pack = (meta, bin = new Uint8Array(0)) => { const m = enc.encode(JSON.stringify(meta)), h = new Uint8Array(4); new DataView(h.buffer).setUint32(0, m.length); return concat(h, m, bin); };
-const unpack = u8 => { const n = new DataView(u8.buffer, u8.byteOffset).getUint32(0); return { meta: JSON.parse(dec.decode(u8.subarray(4, 4 + n))), bin: u8.slice(4 + n) }; };
-const stream = (u8, t) => new Response(new Blob([u8]).stream().pipeThrough(t)).arrayBuffer().then(b => new Uint8Array(b));
-const deflate = u8 => stream(u8, new CompressionStream('deflate-raw'));
-const inflate = u8 => stream(u8, new DecompressionStream('deflate-raw'));
-const blobU8 = async b => new Uint8Array(await b.arrayBuffer());
-const randId = () => b64u(crypto.getRandomValues(new Uint8Array(9)));
-
-// ---------- answer matching ----------
-const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/&/g,' and ').replace(/[^\p{L}\p{N}]+/gu,' ').replace(/\b(the|a)\b/g,' ').replace(/\s+/g,' ').trim();
-// Forgiving answer check: exact, contains the answer, or close enough (typos).
-function similar(a, b) {
-  if (!a || !b) return 0;
-  const m = a.length, n = b.length, d = Array.from({ length: m + 1 }, (_, i) => [i]);
-  for (let j = 1; j <= n; j++) d[0][j] = j;
-  for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++)
-    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
-  return 1 - d[m][n] / Math.max(m, n);
-}
-// Match score 0–1 against the song, the artist, or both. 70% or more counts as correct,
-// so up to 30% of the answer can be missing or misspelled.
-const PASS = 0.7;
-function matchScore(guess, answers) {
-  const g = norm(guess);
-  if (!g) return 0;
-  const vs = [...answers];
-  if (answers.length >= 2) vs.push(answers[0] + ' ' + answers[1], answers[1] + ' ' + answers[0]);
-  const gw = g.split(' ');
-  let best = 0;
-  for (const a of vs.map(norm).filter(Boolean)) {
-    if (g === a || (a.length >= 4 && g.includes(a))) return 1;
-    const chars = similar(g, a);
-    // Word by word: how much of the answer they got (each word may have typos).
-    const aw = a.split(' ');
-    const words = aw.reduce((t, w) => t + Math.max(...gw.map(x => similar(x, w))) * w.length, 0) / aw.reduce((t, w) => t + w.length, 0);
-    best = Math.max(best, chars, words);
-  }
-  return Math.round(best * 100) / 100;
-}
-const judge = (guess, answers) => matchScore(guess, answers) >= PASS;
-const hashAns = async (salt, s) => b64u(new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(salt + '|' + norm(s))))).slice(0, 12);
-
-// ---------- local key store (creator's device only) ----------
-const store = {
-  put(id, v) { try { localStorage.setItem('gts:' + id, JSON.stringify(v)); return true; } catch { return false; } },
-  get(id) { try { return JSON.parse(localStorage.getItem('gts:' + id)); } catch { return null; } },
-  del(id) { try { localStorage.removeItem('gts:' + id); } catch {} },
-  list() { const out = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('gts:')) { const v = this.get(k.slice(4)); if (v) out.push({ id: k.slice(4), ...v }); } } } catch {} return out.sort((a, b) => b.created - a.created); }
-};
-
-// ---------- audio recording ----------
-const pickMime = () => ['audio/webm;codecs=opus','audio/ogg;codecs=opus','audio/mp4','audio/webm'].find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || '';
-function recorder(stream, bps) {
-  const mimeType = pickMime(), chunks = [];
-  const r = new MediaRecorder(stream, mimeType ? { mimeType, audioBitsPerSecond: bps } : { audioBitsPerSecond: bps });
-  r.ondataavailable = e => e.data.size && chunks.push(e.data);
-  const done = new Promise(res => r.onstop = () => res(new Blob(chunks, { type: (r.mimeType || mimeType || 'audio/webm').split(';')[0] })));
-  return { r, done, start: () => r.start(), stop: () => r.state !== 'inactive' && r.stop() };
-}
-// Re-encode a slice of an AudioBuffer to a small, low-bitrate clip.
-async function encodeSlice(buf, start, len) {
-  const sr = 24000, off = new OfflineAudioContext(1, Math.ceil(len * sr), sr);
-  const src = off.createBufferSource(), g = off.createGain();
-  src.buffer = buf; src.connect(g); g.connect(off.destination);
-  g.gain.setValueAtTime(0, 0); g.gain.linearRampToValueAtTime(1, 0.08);
-  g.gain.setValueAtTime(1, Math.max(0.1, len - 0.15)); g.gain.linearRampToValueAtTime(0, len);
-  src.start(0, start, len);
-  const rendered = await off.startRendering();
-  const ctx = new AudioContext(); await ctx.resume();
-  const s = ctx.createBufferSource(), dest = ctx.createMediaStreamDestination();
-  s.buffer = rendered; s.connect(dest);
-  const rec = recorder(dest.stream, 16000);
-  rec.start(); s.start();
-  await new Promise(r => s.onended = r);
-  await new Promise(r => setTimeout(r, 200));
-  rec.stop(); const blob = await rec.done; ctx.close();
-  return blob;
-}
-
-// ---------- images ----------
-async function shrinkImage(file, max = 420, q = 0.5) {
-  const bmp = await createImageBitmap(file);
-  const k = Math.min(1, max / Math.max(bmp.width, bmp.height));
-  const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
-  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
-  return new Promise(r => c.toBlob(r, 'image/jpeg', q));
-}
-
-// ---------- sharing ----------
-const baseURL = () => location.origin + location.pathname;
-async function share(url, text) {
-  if (navigator.share) { try { await navigator.share({ title: 'Guess the Song', text, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
-  copy(url);
-}
-async function copy(url, btn) {
-  try { await navigator.clipboard.writeText(url); } catch { const t = document.createElement('textarea'); t.value = url; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); }
-  if (btn) { const o = btn.textContent; btn.textContent = 'Copied ✓'; setTimeout(() => btn.textContent = o, 1500); }
-}
+const destroy = p => { try { p && p.destroy(); } catch {} };
 
 // =================== CREATE ===================
-let clipBlob = null, srcBuf = null;
+let draft = null, prevPlayer = null, patchTimer = null;
+
 function initCreate() {
   show('v-create');
-  const tabs = ['link', 'file', 'mic'];
-  tabs.forEach(t => $('tab-' + t).onclick = () => tabs.forEach(o => { $('tab-' + o).classList.toggle('on', o === t); show('src-' + o, o === t); }));
-  if (!API) { $('linkErr').textContent = 'Links need the helper server, which isn’t connected yet. Use Upload or Hum it for now.'; $('findBtn').disabled = true; }
-  $('findBtn').onclick = findSong;
-  $('link').onkeydown = e => { if (e.key === 'Enter') findSong(); };
-  $('link').onpaste = () => setTimeout(findSong, 50);
-  const nudge = d => { if (!found) return; found.start = Math.min(Math.max(0, found.start + d), 900); found.end = found.start + 10; showClip(); }; // e.g. skip a video's spoken intro
-  $('nBack').onclick = () => nudge(-5);
-  $('nFwd').onclick = () => nudge(5);
-  $('nPlay').onclick = () => { if (prevPlayer && found) playWindow(prevPlayer, found.start, found.end); };
-  const upd = () => { $('startLbl').textContent = (+$('start').value).toFixed(1); $('lenLbl').textContent = $('len').value; };
-  $('start').oninput = $('len').oninput = upd;
-  $('file').onchange = async () => {
-    const f = $('file').files[0]; if (!f) return;
-    $('makeErr').textContent = '';
-    try {
-      const ctx = new AudioContext(); srcBuf = await ctx.decodeAudioData(await f.arrayBuffer()); ctx.close();
-      $('preview').src = URL.createObjectURL(f);
-      $('start').max = Math.max(0, srcBuf.duration - 2).toFixed(1);
-      $('start').value = Math.min(30, Math.max(0, srcBuf.duration / 3)).toFixed(1);
-      upd(); show('trim');
-    } catch { $('makeErr').textContent = 'Could not read that audio file. Try an MP3 or M4A.'; }
-  };
-  $('playSlice').onclick = () => {
-    const a = $('preview'), st = +$('start').value, len = +$('len').value;
-    a.currentTime = st; a.play();
-    clearTimeout(a._t); a._t = setTimeout(() => a.pause(), len * 1000);
-  };
-  let micRec = null;
-  $('recClip').onclick = async () => {
-    const b = $('recClip');
-    if (micRec) { micRec.stop(); return; }
-    try {
-      const s = await navigator.mediaDevices.getUserMedia({ audio: true });
-      micRec = recorder(s, 16000); micRec.start();
-      b.textContent = '■ Stop'; b.classList.add('live');
-      const t = setTimeout(() => micRec && micRec.stop(), CLIP_MAX * 1000);
-      clipBlob = await micRec.done; clearTimeout(t);
-      s.getTracks().forEach(x => x.stop()); micRec = null;
-      b.textContent = '● Record again'; b.classList.remove('live');
-      $('micPreview').src = URL.createObjectURL(clipBlob); show('micPreview');
-    } catch { $('makeErr').textContent = 'Microphone not available. Upload a song instead.'; micRec = null; }
-  };
-  $('make').onclick = makeChallenge;
+  refreshBadge();
+  $('toRandom').onclick = () => { location.hash = 'random'; };
+  $('toResults').onclick = () => { location.hash = 'mine'; };
+  const link = $('link');
+  link.addEventListener('paste', () => setTimeout(() => resolveLink(link.value), 0));
+  link.addEventListener('input', () => { if (/^https?:\/\/\S+\.\S+/.test(link.value.trim())) { clearTimeout(link._t); link._t = setTimeout(() => resolveLink(link.value), 500); } });
+  link.addEventListener('keydown', e => { if (e.key === 'Enter') resolveLink(link.value); });
+  $('another').onclick = resetCreate;
+  $('editBtn').onclick = () => { const open = $('editBox').classList.toggle('hidden') === false; if (open) $('eSong').focus(); };
+  $('eSong').oninput = $('eArtist').oninput = () => { if (!draft) return; draft.song = $('eSong').value; draft.artist = $('eArtist').value; showSong(); queuePatch({ song: draft.song, artist: draft.artist }); };
+  $('pool').onchange = () => draft && queuePatch({ pool: $('pool').checked });
+  $('start').oninput = () => { if (!draft) return; draft.start = +$('start').value; $('range').textContent = fmt(draft.start) + ' – ' + fmt(draft.start + CLIP); queuePatch({ start: draft.start }); };
+  $('start').onchange = () => playPart(); // let go of the slider → hear that part
+  $('preview').onclick = playPart;
+  $('share').onclick = share;
 }
 
-let found = null, prevPlayer = null;
-function showClip() {
-  $('fClip').textContent = fmt(found.start) + '–' + fmt(found.end) + (found.start === 0 ? ' · the first 10 seconds' : ' · skipping the first ' + found.start + ' s');
-}
-async function findSong() {
-  const link = $('link').value.trim();
-  if (!link || !API) return;
-  const btn = $('findBtn'); btn.disabled = true; btn.textContent = 'Finding…'; $('linkErr').textContent = '';
-  try {
-    const r = await fetch(API + '/resolve?url=' + encodeURIComponent(link), { credentials: 'omit', referrerPolicy: 'no-referrer' });
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(j.error || 'The server couldn’t read that link');
-    found = j;
-    $('fSong').textContent = j.song || '?';
-    $('fArtist').textContent = j.artist || '?';
-    showClip();
-    $('answer').value = [j.song, j.artist].filter(Boolean).join(' / ');
-    show('foundBox');
-    if (prevPlayer) { try { prevPlayer.destroy(); } catch {} $('prevPlayer') || $('foundBox').querySelector('.preview-yt').insertAdjacentHTML('beforeend', '<div id="prevPlayer"></div>'); }
-    prevPlayer = await makePlayer('prevPlayer', j.videoId, j.start, null, { w: 480, h: 270 }); // no fixed end, so nudging works
-  } catch (e) {
-    $('linkErr').textContent = e.message === 'Failed to fetch' ? 'Couldn’t reach the helper server. Try again in a moment.' : e.message;
-  } finally { btn.disabled = !API; btn.textContent = 'Find song'; }
+function resetCreate() {
+  destroy(prevPlayer); prevPlayer = null; draft = null;
+  const v = document.querySelector('#c-pick .video'); v.innerHTML = '<div id="prev"></div>';
+  $('link').value = ''; $('pasteErr').textContent = ''; $('pickErr').textContent = '';
+  show('c-pick', false); show('c-paste');
 }
 
-async function makeChallenge() {
-  const err = $('makeErr'); err.textContent = '';
-  const answers = $('answer').value.split('/').map(s => s.trim()).filter(Boolean);
-  if (!answers.length) { err.textContent = 'Add the correct answer first.'; return; }
-  const usingLink = $('tab-link').classList.contains('on');
-  const usingFile = $('tab-file').classList.contains('on');
-  if (usingLink && !found) { err.textContent = 'Paste a link and press “Find song” first.'; return; }
-  if (usingFile && !srcBuf) { err.textContent = 'Pick a song file first.'; return; }
-  if (!usingLink && !usingFile && !clipBlob) { err.textContent = 'Record a clip first.'; return; }
-  const btn = $('make'); btn.disabled = true; btn.textContent = 'Preparing clip…';
+function showSong() {
+  $('sName').textContent = draft.song || draft.artist || 'Unknown song';
+  $('sBy').textContent = draft.song && draft.artist ? draft.artist : '';
+}
+
+async function resolveLink(raw) {
+  const url = raw.trim();
+  if (!url || resolveLink.busy === url || (draft && draft.source === url)) return;
+  resolveLink.busy = url;
+  $('pasteErr').innerHTML = '<span class="spin"></span>';
   try {
-    const clip = usingLink ? null : usingFile ? await encodeSlice(srcBuf, +$('start').value, Math.min(+$('len').value, srcBuf.duration - +$('start').value)) : clipBlob;
-    const kp = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveKey']);
-    const pub = new Uint8Array(await crypto.subtle.exportKey('raw', kp.publicKey));
-    const priv = await crypto.subtle.exportKey('jwk', kp.privateKey);
-    const id = randId(), salt = randId();
-    // Accept each answer alone, plus "song artist" / "artist song" combos.
-    const variants = new Set(answers);
-    if (answers.length >= 2) { variants.add(answers[0] + ' ' + answers[1]); variants.add(answers[1] + ' ' + answers[0]); }
-    const ah = await Promise.all([...variants].map(a => hashAns(salt, a)));
-    const meta = { v: usingLink ? 2 : 1, id, pub: b64u(pub), hint: $('hint').value.trim().slice(0, 120), from: $('from').value.trim().slice(0, 40), salt, ah, ans: answers };
-    // Private inbox so answers come back automatically. The server only ever sees ciphertext.
-    const token = randId() + randId();
-    if (API) {
-      try {
-        const tokenHash = b64u(new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(token))));
-        const r = await fetch(API + '/inbox', { method: 'POST', credentials: 'omit', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id, tokenHash }) });
-        if (r.ok) meta.ib = 1;
-      } catch {}
-    }
-    if (usingLink) meta.yt = { v: found.videoId, s: found.start, e: found.end }; else meta.mime = clip.type;
-    const payload = b64u(await deflate(pack(meta, clip ? await blobU8(clip) : undefined)));
-    if (!store.put(id, { priv, answers, created: Date.now(), token: meta.ib ? token : null })) throw new Error('storage');
-    const url = baseURL() + '#c=' + payload;
-    $('cLink').textContent = url;
-    $('cShare').onclick = () => share(url, (meta.from ? meta.from + ' challenges you' : 'You’re challenged') + ': guess the song in 10 seconds! 🎵');
-    $('cCopy').onclick = () => copy(url, $('cCopy'));
-    $('madeNote').innerHTML = meta.ib ? $('madeNote').innerHTML : 'Automatic results are unavailable right now, so your friend will get a reply link to send back. Open it <b>in this browser on this device</b>.';
-    show('made'); $('made').scrollIntoView({ behavior: 'smooth' });
-    refreshMine();
+    if (!API) throw new Error('The game server isn’t connected.');
+    const s = await api('/resolve?url=' + encodeURIComponent(url));
+    const token = randToken();
+    draft = { videoId: s.videoId, song: s.song, artist: s.artist, start: 0, token, id: null, source: url };
+    $('eSong').value = s.song || ''; $('eArtist').value = s.artist || '';
+    showSong();
+    $('start').value = 0; $('start').max = 300; $('range').textContent = '0:00 – 0:10';
+    $('pool').checked = true;
+    $('share').disabled = true; $('share').innerHTML = '<span class="spin"></span>';
+    show('c-paste', false); show('c-pick'); show('editBox', false);
+    $('link').blur();
+    // Save the challenge right away (as an unshared draft) so the Share button can open
+    // the share sheet instantly: phones only allow that straight from a tap.
+    api('/c', { method: 'POST', body: JSON.stringify({ videoId: s.videoId, song: s.song, artist: s.artist, start: 0, pool: true, tokenHash: await sha(token) }) })
+      .then(r => { if (draft && draft.token === token) { draft.id = r.id; $('share').disabled = false; $('share').textContent = '📤 Share challenge'; } })
+      .catch(e => { $('pickErr').textContent = netMsg(e); $('share').textContent = 'Couldn’t create link'; });
+    prevPlayer = await makePlayer('prev', s.videoId, { controls: 1, start: 0 }, { error: m => { $('pickErr').textContent = m + ' Try another link.'; $('share').disabled = true; } });
+    const d = Math.floor(prevPlayer.getDuration ? prevPlayer.getDuration() : 0);
+    if (d > CLIP) $('start').max = d - CLIP;
   } catch (e) {
-    err.textContent = e.message === 'storage' ? 'This browser blocked local storage (private mode?), so replies could not be unlocked here. Try a normal window.' : 'Something went wrong preparing the clip: ' + e.message;
-  } finally { btn.disabled = false; btn.textContent = 'Create challenge'; }
+    $('pasteErr').textContent = netMsg(e);
+  } finally { resolveLink.busy = null; }
+}
+
+function queuePatch(patch) {
+  if (!draft) return;
+  draft.pending = { ...(draft.pending || {}), ...patch };
+  clearTimeout(patchTimer);
+  patchTimer = setTimeout(flushPatch, 400);
+}
+async function flushPatch() {
+  clearTimeout(patchTimer);
+  if (!draft || !draft.id || !draft.pending) return;
+  const body = draft.pending; draft.pending = null;
+  try { await api('/c/' + draft.id, { method: 'PATCH', headers: { 'x-token': draft.token }, body: JSON.stringify(body), keepalive: true }); }
+  catch (e) { $('pickErr').textContent = netMsg(e); }
+}
+
+function playPart() {
+  if (!prevPlayer || !draft) return;
+  const p = prevPlayer, s = draft.start;
+  try { p.seekTo(s, true); p.playVideo(); } catch {}
+  clearInterval(playPart.iv);
+  playPart.iv = setInterval(() => { try { if (p.getCurrentTime() >= s + CLIP) { p.pauseVideo(); clearInterval(playPart.iv); } } catch { clearInterval(playPart.iv); } }, 200);
+  // iPhones block play() until the video itself has been tapped once.
+  setTimeout(() => { try { if (p.getPlayerState() !== 1 && p.getPlayerState() !== 3) toast('Tap the video once to allow sound, then try again'); } catch {} }, 1500);
+}
+
+function share() {
+  if (!draft || !draft.id) return;
+  const url = location.origin + location.pathname + '#' + draft.id;
+  draft.pending = { ...(draft.pending || {}), final: true };
+  flushPatch();
+  const mine = mem.get('mine', []);
+  if (!mine.some(x => x.id === draft.id)) { mine.unshift({ id: draft.id, token: draft.token, created: Date.now() }); mem.set('mine', mine.slice(0, 50)); }
+  show('toResults');
+  try { prevPlayer && prevPlayer.pauseVideo(); } catch {}
+  const text = 'Can you guess this song in 10 seconds? 🎵';
+  if (navigator.share) {
+    navigator.share({ text, url }).catch(e => { if (e.name !== 'AbortError') copy(url); });
+  } else copy(url);
+}
+async function copy(url) {
+  try { await navigator.clipboard.writeText(url); toast('Link copied: paste it in a chat'); }
+  catch { prompt('Copy this link:', url); }
 }
 
 // =================== PLAY ===================
-async function initPlay(payload) {
+let player = null, phase = 'idle', current = null, t0 = 0, timer = null, mode = 'link';
+
+function setDisc(state, big, sub) {
+  const d = $('disc');
+  d.className = 'disc ' + state;
+  $('discBig').innerHTML = ''; $('discBig').append(big ?? '');
+  $('discSub').textContent = sub || '';
+}
+
+async function initPlay(id) {
   show('v-play');
-  let ch;
-  try { ch = unpack(await inflate(unb64u(payload))); } catch { $('pErr').textContent = 'This challenge link looks broken or incomplete. Ask for it again.'; $('ready').disabled = true; return; }
-  const m = ch.meta;
-  $('pFrom').textContent = (m.from ? m.from + ' challenges you' : 'You’ve been challenged') + ' 🎵';
-  $('pHint').textContent = m.hint ? 'Hint: ' + m.hint : '';
-  let mic = null;
-  if (m.yt) return initPlayYT(m);
-  const clipURL = URL.createObjectURL(new Blob([ch.bin], { type: m.mime }));
-
-  $('ready').onclick = async () => {
-    $('ready').disabled = true;
-    try { mic = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch { mic = null; }
-    if (!mic || !window.MediaRecorder) { $('aVoice').disabled = true; $('aVoice').textContent = '🎤 Mic off'; }
-    const audio = new Audio(clipURL);
-    audio.preload = 'auto';
-    show('p-intro', false); show('p-count');
-    for (let n = 3; n > 0; n--) { $('countNum').textContent = n; await new Promise(r => setTimeout(r, 800)); }
-    show('p-count', false); show('p-listen');
-    const ended = new Promise(r => { audio.onended = r; audio.onerror = r; });
-    try { await audio.play(); } catch {}
-    const cap = setTimeout(() => audio.pause(), (CLIP_MAX + 2) * 1000);
-    await Promise.race([ended, new Promise(r => setTimeout(r, (CLIP_MAX + 2) * 1000))]);
-    clearTimeout(cap); audio.pause();
-    show('p-listen', false); show('p-answer');
-    runAnswer(m, mic);
-  };
+  mode = id ? 'link' : 'random';
+  $('next').onclick = () => { if (mode === 'random') loadRound(); else location.hash = 'random'; };
+  $('mine').onclick = () => { location.hash = ''; };
+  $('send').onclick = submit;
+  $('guess').addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
+  updateScore();
+  loadRound(id);
 }
 
-// Link challenges: a hidden YouTube player plays the chosen 10 seconds.
-async function initPlayYT(m) {
-  show('stage');
-  let player = null, mic = null;
-  $('ready').disabled = true; $('ready').textContent = 'Loading the song…';
-  try { player = await makePlayer('ytPlayer', m.yt.v, m.yt.s, m.yt.e); }
-  catch (e) { $('pErr').textContent = e.message; $('ready').textContent = 'Can’t play this one'; return; }
-  $('ready').disabled = false; $('ready').textContent = 'I’m ready';
-  $('ready').onclick = async () => {
-    $('ready').disabled = true;
-    try { mic = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch { mic = null; }
-    if (!mic || !window.MediaRecorder) { $('aVoice').disabled = true; $('aVoice').textContent = '🎤 Mic off'; }
-    show('ready', false); show('playNow');
-    $('pHint').textContent = (m.hint ? 'Hint: ' + m.hint + ' · ' : '') + 'Turn your sound up 🔊';
-  };
-  $('playNow').onclick = async () => {
-    $('playNow').disabled = true; $('playNow').textContent = 'Listen…';
-    $('stage').classList.add('playing');
-    await playWindow(player, m.yt.s, m.yt.e); // started inside the click, so phones allow sound
-    $('stage').classList.remove('playing');
-    show('p-intro', false); show('p-answer'); window.scrollTo(0, 0);
-    runAnswer(m, mic);
-  };
+function updateScore() {
+  const s = mem.get('score', { right: 0, total: 0 });
+  $('score').textContent = '✓ ' + s.right + ' / ' + s.total;
+  show('score', mode === 'random' && s.total > 0);
 }
 
-function runAnswer(m, mic) {
-  const t0 = performance.now(), deadline = t0 + ANSWER_SECONDS * 1000;
-  let finished = false, voice = null, raf;
-  setTimeout(() => $('aText').focus(), 50);
-  const tick = () => {
-    const left = Math.max(0, deadline - performance.now());
-    $('timeNum').textContent = Math.ceil(left / 1000);
-    $('arc').setAttribute('stroke-dashoffset', 553 * (1 - left / (ANSWER_SECONDS * 1000)));
-    const urgent = left < 3000; $('ring').classList.toggle('urgent', urgent);
-    const sec = Math.ceil(left / 1000); if (urgent && sec !== tick.last) { tick.last = sec; buzz(40); }
-    if (left <= 0) return timeUp();
-    raf = requestAnimationFrame(tick);
-  };
-  raf = requestAnimationFrame(tick);
-  const elapsed = () => Math.round(performance.now() - t0);
-  const lock = () => { finished = true; cancelAnimationFrame(raf); ['aText','aSend','aVoice','aPhoto'].forEach(i => $(i).disabled = true); };
-
-  const finish = async (kind, data, late = false) => {
-    const ms = Math.min(elapsed(), ANSWER_SECONDS * 1000);
-    let correct = null;
-    let score = null;
-    if (kind === 'text') {
-      if (m.ans) { score = matchScore(data, m.ans); correct = score >= PASS; }
-      else correct = m.ah.includes(await hashAns(m.salt, data));
-    }
-    if (mic) mic.getTracks().forEach(x => x.stop());
-    await sendReply(m, { kind, ms, late, correct, score, text: kind === 'text' ? data.slice(0, 200) : '', mime: data instanceof Blob ? data.type : '' }, data instanceof Blob ? await blobU8(data) : undefined);
-  };
-  async function timeUp() {
-    if (finished) return;
-    if (voice) { voice.stop(); return; } // recording finishes the answer
-    lock();
-    const t = $('aText').value.trim();
-    if (t) finish('text', t); else finish('none', '');
-  }
-  const sendText = () => { const t = $('aText').value.trim(); if (!t || finished) return; lock(); finish('text', t); };
-  $('aSend').onclick = sendText;
-  $('aText').onkeydown = e => { if (e.key === 'Enter') sendText(); };
-  $('aVoice').onclick = async () => {
-    if (finished || !mic) return;
-    if (voice) { voice.stop(); return; }
-    voice = recorder(mic, 12000); voice.start();
-    $('aVoice').textContent = '■ Stop & send'; $('aVoice').classList.add('live');
-    $('aText').disabled = $('aSend').disabled = $('aPhoto').disabled = true;
-    const blob = await voice.done;
-    lock(); finish('voice', blob);
-  };
-  $('aPhoto').onclick = () => { if (!finished) $('aPhotoIn').click(); };
-  $('aPhotoIn').onchange = async () => {
-    const f = $('aPhotoIn').files[0]; if (!f || finished) return;
-    const late = performance.now() > deadline;
-    lock();
-    try { finish('photo', await shrinkImage(f), late); } catch { finish('none', ''); }
-  };
-}
-
-async function sendReply(m, info, bin) {
-  info.name = $('pName').value.trim().slice(0, 40);
-  const creatorPub = await crypto.subtle.importKey('raw', unb64u(m.pub), { name: 'ECDH', namedCurve: 'P-256' }, false, []);
-  const eph = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveKey']);
-  const key = await crypto.subtle.deriveKey({ name: 'ECDH', public: creatorPub }, eph.privateKey, { name: 'AES-GCM', length: 256 }, false, ['encrypt']);
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: enc.encode(m.id) }, key, pack(info, bin)));
-  const ephPub = new Uint8Array(await crypto.subtle.exportKey('raw', eph.publicKey));
-  const frag = [m.id, b64u(ephPub), b64u(iv), b64u(ct)].join('.');
-  const url = baseURL() + '#r=' + frag;
-  show('p-answer', false); show('p-done');
-  const titles = { text: info.correct ? 'Correct!' : (m.ans ? 'Wrong!' : 'Answer locked in!'), voice: 'Voice answer locked in!', photo: info.late ? 'Photo sent… a bit late' : 'Photo answer locked in!', none: 'Time’s up!' };
-  $('dTitle').textContent = titles[info.kind];
-  $('dEmoji').textContent = info.correct ? '🎉' : (info.kind === 'text' && m.ans) ? '😬' : info.kind === 'none' ? '⏰' : info.kind === 'voice' ? '🎤' : info.kind === 'photo' ? '📷' : '🎵';
-  buzz(info.correct ? [60, 40, 60] : (info.kind === 'text' && m.ans) || info.kind === 'none' ? 300 : 60);
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-  $('dTitle').style.color = info.correct ? 'var(--ok)' : (info.kind === 'text' && m.ans) || info.kind === 'none' ? 'var(--bad)' : '';
-  $('dSub').textContent = info.kind === 'none' ? 'No answer this time.' : (info.score != null ? Math.round(info.score * 100) + '% match · ' : '') + 'Answered in ' + (info.ms / 1000).toFixed(1) + ' s' + (info.kind === 'voice' || info.kind === 'photo' ? ' · ' + (m.from || 'they') + ' will judge it' : '');
-  if (m.ans) { const rv = $('dReveal'); rv.className = 'reveal'; rv.textContent = 'It was '; const b = document.createElement('b'); b.textContent = m.ans.join(' – '); rv.appendChild(b); }
-  $('dTo').textContent = m.from || 'them';
-  // Deliver automatically through the encrypted inbox; the reply link stays as a backup.
-  $('dSent').textContent = '';
-  if (m.ib && API) {
-    $('dSent').textContent = 'Sending to ' + (m.from || 'them') + '…';
-    try {
-      const r = await fetch(API + '/inbox/' + m.id, { method: 'POST', credentials: 'omit', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ reply: frag }) });
-      if (!r.ok) throw new Error();
-      $('dSent').className = 'badge ok'; $('dSent').textContent = 'Sent to ' + (m.from || 'them') + ' automatically ✓';
-    } catch { $('dSent').className = 'badge bad'; $('dSent').textContent = 'Couldn’t send automatically: use the reply link below'; $('dBackup').open = true; }
-  } else { $('dSent').className = 'hidden'; $('dBackup').open = true; }
-  $('rLink').textContent = url;
-  $('rShare').onclick = () => share(url, (info.name || 'Someone') + ' answered your Guess the Song challenge 🎵');
-  $('rCopy').onclick = () => copy(url, $('rCopy'));
-}
-
-// =================== REPLY ===================
-// Decrypt a reply ("id.ephPub.iv.ct") with the private key stored on this device.
-async function openReply(frag) {
-  const [id, ephS, ivS, ctS] = frag.split('.');
-  const saved = id && store.get(id);
-  if (!saved) throw Object.assign(new Error('nokey'), { id });
-  const priv = await crypto.subtle.importKey('jwk', saved.priv, { name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveKey']);
-  const ephPub = await crypto.subtle.importKey('raw', unb64u(ephS), { name: 'ECDH', namedCurve: 'P-256' }, false, []);
-  const key = await crypto.subtle.deriveKey({ name: 'ECDH', public: ephPub }, priv, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
-  const pt = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64u(ivS), additionalData: enc.encode(id) }, key, unb64u(ctS)));
-  const { meta: r, bin } = unpack(pt);
-  return { id, r, bin, saved };
-}
-
-function renderResult(el, r, bin) {
-  const wrap = document.createElement('div'); wrap.className = 'result';
-  const add = (tag, text, cls, parent = wrap) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; parent.appendChild(e); return e; };
-  const p = add('p');
-  add('span', r.name || 'Someone', 'who', p);
-  const badge = add('span', '', 'badge', p);
-  if (r.kind === 'none') { badge.classList.add('bad'); badge.textContent = 'No answer in time'; }
-  else if (r.kind === 'text') { badge.classList.add(r.correct ? 'ok' : 'bad'); badge.textContent = r.correct ? 'Correct ✓' : 'Wrong ✗'; }
-  else { badge.classList.add(r.late ? 'bad' : 'n'); badge.textContent = r.late ? 'After the buzzer' : 'You judge it'; }
-  if (r.kind !== 'none') p.append('  ' + (r.score != null ? Math.round(r.score * 100) + '% match · ' : '') + (r.ms / 1000).toFixed(1) + ' s');
-  if (r.kind === 'text') add('p', '“' + r.text + '”', 'big');
-  if (r.kind === 'voice') { const a = add('audio'); a.controls = true; a.src = URL.createObjectURL(new Blob([bin], { type: r.mime })); }
-  if (r.kind === 'photo') { const i = add('img', null, 'answer'); i.alt = 'Photo answer'; i.src = URL.createObjectURL(new Blob([bin], { type: r.mime })); }
-  el.appendChild(wrap);
-}
-
-async function initReply(frag) {
-  show('v-reply');
-  $('newC').onclick = () => { location.hash = ''; location.reload(); };
-  const body = $('rBody'), err = $('rErr');
+async function loadRound(id) {
+  destroy(player); player = null; phase = 'loading'; clearInterval(timer);
+  document.querySelector('#disc .yt').innerHTML = '<div id="ytPlayer"></div>';
+  setDisc('locked', Object.assign(document.createElement('span'), { className: 'spin' }), '');
+  $('status').textContent = 'Loading…'; $('playErr').textContent = '';
+  show('resultBox', false); show('answerBox'); $('guess').value = ''; $('guess').disabled = false; $('send').disabled = false;
   try {
-    const { id, r, bin, saved } = await openReply(frag);
-    $('rTitle').textContent = (r.name || 'Your friend') + ' answered!';
-    renderResult(body, r, bin);
-    const c = document.createElement('p'); c.className = 'muted'; c.textContent = 'Correct answer: ' + saved.answers.join(' / '); body.appendChild(c);
-    const del = document.createElement('button'); del.textContent = 'Forget this challenge on this device'; del.className = 'ghost'; del.type = 'button'; body.appendChild(del);
-    del.onclick = () => { store.del(id); del.textContent = 'Forgotten. Later replies can’t be opened.'; del.disabled = true; };
+    if (id) current = await api('/c/' + encodeURIComponent(id));
+    else {
+      const played = mem.get('played', []);
+      try { current = await api('/random?not=' + played.slice(-300).join(',')); }
+      catch (e) { if (e.status === 404 && played.length) { mem.set('played', []); current = await api('/random'); } else throw e; }
+      mem.set('played', [...played, current.id].slice(-300));
+    }
+    player = await makePlayer('ytPlayer', current.videoId, { controls: 0, start: Math.floor(current.start), end: Math.ceil(current.end) }, { state: onState, error: m => fail(m) });
+    phase = 'ready';
+    setDisc('', '▶', 'Tap to play');
+    $('status').textContent = 'Tap the circle. You get 10 seconds after the clip.';
+    // Desktop browsers: a click on the (covered) player may not start it; nudge it.
+    addEventListener('blur', nudge, { once: true });
   } catch (e) {
-    if (e.message === 'nokey') { $('rTitle').textContent = 'Can’t unlock this reply here'; err.textContent = 'Only the device and browser that created this challenge can open the answer. Open the link there.'; }
-    else { $('rTitle').textContent = 'Can’t unlock this reply'; err.textContent = 'The link is incomplete or was changed on the way. Ask them to send it again.'; }
+    if (e.status === 404 && mode === 'random') { setDisc('done', '🎲', ''); $('status').textContent = 'No shared songs yet. Be the first!'; show('answerBox', false); show('resultBox'); $('verdict').textContent = ''; $('pct').textContent = ''; $('was').textContent = ''; $('you').textContent = ''; show('next', false); }
+    else fail(netMsg(e));
   }
+}
+function nudge() { setTimeout(() => { if (phase === 'ready' && player) { try { if (player.getPlayerState() !== 1 && player.getPlayerState() !== 3) player.playVideo(); } catch {} } }, 400); }
+function fail(m) { setDisc('done', '😕', ''); $('status').textContent = ''; $('playErr').textContent = m; show('answerBox', false); }
+
+function onState(s) {
+  if (s === 3 && phase === 'ready') { setDisc('locked playing', '🎧', 'Loading…'); }
+  if (s === 1 && (phase === 'ready' || phase === 'loading')) {
+    phase = 'listening';
+    setDisc('locked playing', '🎧', 'Listen…');
+    $('status').textContent = 'Type as soon as you know it';
+    const p = player, end = current.end;
+    clearInterval(timer);
+    timer = setInterval(() => { try { if (p.getCurrentTime() >= end - 0.1) clipOver(); } catch {} }, 100);
+  }
+  if (s === 0 && phase === 'listening') clipOver();
 }
 
-// =================== YOUR CHALLENGES (live results) ===================
-const seen = new Set();
-let firstLoad = true, polling = null;
-function toast(msg) {
-  const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t);
-  setTimeout(() => t.remove(), 4000);
+function clipOver() {
+  if (phase !== 'listening') return;
+  clearInterval(timer); try { player.pauseVideo(); } catch {}
+  phase = 'answering'; t0 = performance.now();
+  const total = ANSWER_SECONDS * 1000;
+  const tick = () => {
+    if (phase !== 'answering') return;
+    const left = Math.max(0, total - (performance.now() - t0));
+    const sec = Math.ceil(left / 1000);
+    $('disc').style.setProperty('--p', left / total);
+    setDisc('locked answering' + (left < 3000 ? ' urgent' : ''), String(sec), 'seconds');
+    if (left < 3000 && tick.last !== sec) { tick.last = sec; buzz(30); }
+    if (left <= 0) return submit();
+    requestAnimationFrame(tick);
+  };
+  $('status').textContent = 'Your answer?';
+  tick();
 }
-async function refreshMine() {
-  const list = store.list().filter(c => c.token).slice(0, 12);
-  show('mine', list.length > 0);
-  if (!list.length || !API) return;
-  const box = $('mineList');
-  let fresh = 0;
-  for (const c of list) {
-    let card = document.getElementById('chal-' + c.id);
-    if (!card) {
-      card = document.createElement('div'); card.className = 'chal'; card.id = 'chal-' + c.id;
-      const h = document.createElement('h3'); h.textContent = c.answers.join(' – '); card.appendChild(h);
-      const meta = document.createElement('div'); meta.className = 'meta'; meta.textContent = 'Created ' + new Date(c.created).toLocaleString(); card.appendChild(meta);
-      const res = document.createElement('div'); res.className = 'results'; card.appendChild(res);
-      const empty = document.createElement('div'); empty.className = 'empty'; empty.textContent = 'Waiting for answers…'; res.appendChild(empty);
-      const del = document.createElement('button'); del.className = 'ghost'; del.type = 'button'; del.textContent = 'Delete'; del.style.cssText = 'padding:7px 12px;font-size:13px;margin-top:6px';
-      del.onclick = async () => { try { await fetch(API + '/inbox/' + c.id, { method: 'DELETE', credentials: 'omit', headers: { 'x-inbox-token': c.token } }); } catch {} store.del(c.id); card.remove(); if (!store.list().some(x => x.token)) show('mine', false); };
-      card.appendChild(del);
-      box.appendChild(card);
-    }
-    try {
-      const r = await fetch(API + '/inbox/' + c.id, { credentials: 'omit', headers: { 'x-inbox-token': c.token } });
-      if (r.status === 404) { card.querySelector('.empty') && (card.querySelector('.empty').textContent = 'Expired: answers are kept for 7 days.'); continue; }
-      if (!r.ok) continue;
-      const { replies } = await r.json();
-      for (const { reply } of replies) {
-        if (seen.has(reply)) continue;
-        seen.add(reply);
-        try {
-          const { r: res, bin } = await openReply(reply);
-          card.querySelector('.empty')?.remove();
-          renderResult(card.querySelector('.results'), res, bin);
-          if (!firstLoad) { fresh++; toast((res.name || 'Someone') + (res.kind === 'text' ? (res.correct ? ' got it right! 🎉' : ' guessed wrong ✗') : ' answered!')); }
-        } catch {}
+
+async function submit() {
+  if (phase !== 'answering' && phase !== 'listening') return;
+  const listening = phase === 'listening';
+  phase = 'judging'; clearInterval(timer);
+  try { player.pauseVideo(); } catch {}
+  const text = $('guess').value.trim();
+  const ms = listening ? 0 : Math.round(performance.now() - t0);
+  $('guess').disabled = true; $('send').disabled = true; $('guess').blur();
+  setDisc('locked done', Object.assign(document.createElement('span'), { className: 'spin' }), '');
+  try {
+    const r = await api('/c/' + current.id + '/guess', { method: 'POST', body: JSON.stringify({ text, ms, mode }) });
+    showResult(r, text);
+  } catch (e) { fail(netMsg(e)); }
+}
+
+function showResult(r, text) {
+  phase = 'done';
+  const s = mem.get('score', { right: 0, total: 0 });
+  if (mode === 'random') { s.total++; if (r.correct) s.right++; mem.set('score', s); updateScore(); }
+  setDisc('locked done', r.correct ? '🎉' : text ? '😬' : '⏰', '');
+  buzz(r.correct ? [60, 40, 60] : 250);
+  show('answerBox', false); show('resultBox'); show('next');
+  $('status').textContent = '';
+  $('verdict').textContent = r.correct ? 'Correct!' : text ? 'Not quite!' : 'Time’s up!';
+  $('verdict').style.color = r.correct ? 'var(--ok)' : 'var(--bad)';
+  $('pct').textContent = text ? Math.round(r.score * 100) + '% match' : '';
+  $('was').textContent = 'It was ';
+  const b = document.createElement('b'); b.textContent = [r.song, r.artist].filter(Boolean).join(' – '); $('was').append(b);
+  $('you').textContent = text ? 'You said “' + text + '”' : '';
+  $('next').textContent = mode === 'random' ? '🎲 Next song' : '🎲 Play random songs';
+}
+
+// =================== RESULTS ===================
+let resultsPoll = null;
+async function fetchMine() {
+  const mine = mem.get('mine', []);
+  if (!mine.length || !API) return {};
+  const { results } = await api('/mine', { method: 'POST', body: JSON.stringify({ items: mine.slice(0, 50).map(({ id, token }) => ({ id, token })) }) });
+  return results;
+}
+async function refreshBadge() {
+  const mine = mem.get('mine', []);
+  show('toResults', mine.length > 0);
+  if (!mine.length) return;
+  try {
+    const res = await fetchMine();
+    const seen = mem.get('seen', {});
+    const fresh = Object.entries(res).reduce((t, [id, r]) => t + Math.max(0, (r.guesses?.length || 0) - (seen[id] || 0)), 0);
+    $('newDot').textContent = fresh; show('newDot', fresh > 0);
+  } catch {}
+}
+async function initResults() {
+  show('v-results');
+  $('back').onclick = () => { location.hash = ''; };
+  const draw = async () => {
+    const list = $('list');
+    const mine = mem.get('mine', []);
+    if (!mine.length) { list.innerHTML = '<p class="empty">Songs you share show up here.</p>'; return; }
+    let res;
+    try { res = await fetchMine(); } catch (e) { if (!list.children.length) list.innerHTML = ''; return; }
+    const seen = mem.get('seen', {});
+    list.innerHTML = '';
+    for (const m of mine) {
+      const r = res[m.id];
+      if (!r) continue;
+      const card = document.createElement('div'); card.className = 'chal';
+      const h = document.createElement('h3'); h.textContent = r.gone ? 'Removed song' : [r.song, r.artist].filter(Boolean).join(' – '); card.append(h);
+      const meta = document.createElement('div'); meta.className = 'meta';
+      const g = r.guesses || [];
+      const right = g.filter(x => x.correct).length;
+      meta.textContent = r.gone ? '' : g.length ? `${right} of ${g.length} got it` : 'No guesses yet';
+      card.append(meta);
+      for (const x of g.slice().reverse().slice(0, 20)) {
+        const row = document.createElement('div'); row.className = 'g';
+        const badge = document.createElement('span'); badge.className = 'badge ' + (x.correct ? 'ok' : 'bad'); badge.textContent = x.text ? Math.round(x.score * 100) + '%' : '⏰';
+        const t = document.createElement('span'); t.className = 'txt'; t.textContent = x.text ? '“' + x.text + '”' : 'No answer';
+        const s = document.createElement('span'); s.className = 'muted small'; s.textContent = (x.random ? '🎲 ' : '') + (x.ms / 1000).toFixed(1) + ' s';
+        row.append(badge, t, s); card.append(row);
       }
-    } catch {}
-  }
-  firstLoad = false;
-  if (fresh && document.hidden) document.title = '(' + fresh + ') New answer · Guess the Song';
-}
-function startPolling() {
-  refreshMine();
-  clearInterval(polling);
-  polling = setInterval(() => { if (!document.hidden) refreshMine(); }, 10000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) { document.title = 'Guess the Song'; refreshMine(); } });
+      if (!r.gone) {
+        const row = document.createElement('div'); row.className = 'row'; row.style.marginTop = '8px';
+        const sh = document.createElement('button'); sh.className = 'ghost fill'; sh.type = 'button'; sh.textContent = '📤 Share again';
+        const url = location.origin + location.pathname + '#' + m.id;
+        sh.onclick = () => navigator.share ? navigator.share({ text: 'Can you guess this song in 10 seconds? 🎵', url }).catch(() => {}) : copy(url);
+        const del = document.createElement('button'); del.className = 'ghost'; del.type = 'button'; del.textContent = 'Delete';
+        del.onclick = async () => { if (!confirm('Delete this song? Its link will stop working.')) return; try { await api('/c/' + m.id, { method: 'DELETE', headers: { 'x-token': m.token } }); } catch {} mem.set('mine', mem.get('mine', []).filter(x => x.id !== m.id)); draw(); };
+        row.append(sh, del); card.append(row);
+      }
+      list.append(card);
+      seen[m.id] = g.length;
+    }
+    mem.set('seen', seen);
+  };
+  await draw();
+  clearInterval(resultsPoll);
+  resultsPoll = setInterval(() => { if (!document.hidden && location.hash === '#mine') draw(); }, 10000);
 }
 
 // =================== ROUTER ===================
 function route() {
-  ['v-create','v-play','v-reply'].forEach(v => show(v, false));
-  const h = location.hash.slice(1);
-  if (!('CompressionStream' in window) || !crypto.subtle) { document.getElementById('app').insertAdjacentHTML('beforeend', '<div class="card err">This browser is too old for Guess the Song. Please update it.</div>'); return; }
-  if (h.startsWith('c=')) initPlay(h.slice(2));
-  else if (h.startsWith('r=')) initReply(h.slice(2));
-  else { initCreate(); startPolling(); }
+  ['v-create', 'v-play', 'v-results'].forEach(v => show(v, false));
+  clearInterval(resultsPoll); clearInterval(timer); phase = 'idle';
+  destroy(player); player = null;
+  const h = decodeURIComponent(location.hash.slice(1));
+  if (!crypto.subtle) { document.body.innerHTML = '<p style="padding:20px">Please open this page over https in an up-to-date browser.</p>'; return; }
+  if (h === 'random') initPlay(null);
+  else if (h === 'mine') initResults();
+  else if (/^[A-Za-z0-9]{5,12}$/.test(h)) initPlay(h);
+  else if (h.startsWith('c=') || h.startsWith('r=')) { initCreate(); $('pasteErr').textContent = 'That link is from an older version of the game. Ask for a new one!'; }
+  else { initCreate(); if (draft) { show('c-paste', false); show('c-pick'); } }
 }
-window.addEventListener('hashchange', () => location.reload());
-route();
+let booted = false;
+addEventListener('hashchange', () => { if (booted) route(); });
+route(); booted = true;
+setInterval(() => { if (!document.hidden && location.hash.length <= 1) refreshBadge(); }, 30000);
 })();
 </script>
 </body>
